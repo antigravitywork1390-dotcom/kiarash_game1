@@ -1,0 +1,6 @@
+{
+  "name": "دنیای بازی | GAMING WORLD",
+  "description": "مجله تعاملی بازی‌های ویدیویی و پنل مدیریت محتوا با پشتیبانی کامل از حالت تاریک و روشن و کاراکتر سه‌بعدی تعاملی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

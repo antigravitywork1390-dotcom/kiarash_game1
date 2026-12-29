@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Editorial gaming news article, preview, or feature report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "shortTitle": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "category": {
+          "type": "string",
+          "enum": ["گزارش ویژه", "پیش‌نمایش", "صنعت گیم", "نقد و بررسی", "بازی‌های آینده", "مقاله تحلیلی"]
+        },
+        "date": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "isoDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "readTime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "featuredLead": { "type": "boolean" },
+        "tone": { "type": "string", "enum": ["default", "secondary", "tertiary"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "summary", "content", "category", "date", "isoDate", "readTime", "author", "image", "status", "createdAt", "updatedAt"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "PlayStation, Xbox, or Steam video game catalog item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "englishTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "shortTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "genre": { "type": "string", "enum": ["rpg", "scifi", "racing", "indie"] },
+        "genreLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "platforms": { "type": "array", "description": "Up to 6 platform tags (PS5, Xbox, Steam)." },
+        "platformText": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "score": { "type": "number" },
+        "releaseOrder": { "type": "number" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "fullReview": { "type": "string", "minLength": 1, "maxLength": 15000 },
+        "developer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "releaseDate": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "englishTitle", "shortTitle", "genre", "genreLabel", "platforms", "platformText", "score", "releaseOrder", "summary", "fullReview", "developer", "releaseDate", "image", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public magazine configuration (hero, mascot, theme/SEO, upcoming showcase, review spotlight).",
+      "type": "object",
+      "properties": {
+        "mascotHero": { "type": "object" },
+        "themeSeo": { "type": "object" },
+        "upcomingShowcase": { "type": "object" },
+        "reviewSpotlight": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mascotHero", "themeSeo", "upcomingShowcase", "reviewSpotlight", "updatedAt"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Private newsletter subscriber record (PII restricted to admins).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 254, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator lookup document (never client-writable).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Public published articles; drafts and all writes restricted to verified admins."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/Game" },
+      "description": "PlayStation, Xbox, and Steam games catalog. Public read, admin write."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Magazine configuration document (site_config). Public read, admin write."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Newsletter email subscribers. Public create only; read/list/delete restricted to admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted admin directory for RBAC checks."
+    }
+  }
+}

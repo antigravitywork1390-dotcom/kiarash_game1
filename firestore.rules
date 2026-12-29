@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kiarashpouyafard0@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 254 &&
+        val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'summary', 'content', 'category', 'date',
+          'isoDate', 'readTime', 'author', 'image', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'shortTitle', 'summary', 'content', 'category', 'date',
+          'isoDate', 'readTime', 'author', 'image', 'status', 'featuredLead', 'tone',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.title, 1, 240) &&
+        (!('shortTitle' in data) || isValidString(data.shortTitle, 0, 160)) &&
+        isValidString(data.summary, 1, 800) &&
+        isValidString(data.content, 1, 20000) &&
+        data.category in ['گزارش ویژه', 'پیش‌نمایش', 'صنعت گیم', 'نقد و بررسی', 'بازی‌های آینده', 'مقاله تحلیلی'] &&
+        isValidString(data.date, 1, 64) &&
+        isValidString(data.isoDate, 1, 32) &&
+        isValidString(data.readTime, 1, 40) &&
+        isValidString(data.author, 1, 100) &&
+        isValidString(data.image, 1, 1024) &&
+        data.status in ['published', 'draft'] &&
+        (!('featuredLead' in data) || data.featuredLead is bool) &&
+        (!('tone' in data) || data.tone in ['default', 'secondary', 'tertiary']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGame(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'englishTitle', 'shortTitle', 'genre', 'genreLabel',
+          'platforms', 'platformText', 'score', 'releaseOrder', 'summary',
+          'fullReview', 'developer', 'releaseDate', 'image', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'englishTitle', 'shortTitle', 'genre', 'genreLabel',
+          'platforms', 'platformText', 'score', 'releaseOrder', 'summary',
+          'fullReview', 'developer', 'releaseDate', 'image', 'featured',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.englishTitle, 1, 160) &&
+        isValidString(data.shortTitle, 1, 120) &&
+        data.genre in ['rpg', 'scifi', 'racing', 'indie'] &&
+        isValidString(data.genreLabel, 1, 80) &&
+        data.platforms is list &&
+        data.platforms.size() >= 1 &&
+        data.platforms.size() <= 6 &&
+        data.platforms[0] is string &&
+        isValidString(data.platformText, 1, 120) &&
+        data.score is number &&
+        data.score >= 0 &&
+        data.score <= 10 &&
+        data.releaseOrder is number &&
+        data.releaseOrder >= 0 &&
+        data.releaseOrder <= 100000 &&
+        isValidString(data.summary, 1, 800) &&
+        isValidString(data.fullReview, 1, 15000) &&
+        isValidString(data.developer, 1, 120) &&
+        isValidString(data.releaseDate, 1, 64) &&
+        isValidString(data.image, 1, 1024) &&
+        (!('featured' in data) || data.featured is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['mascotHero', 'themeSeo', 'upcomingShowcase', 'reviewSpotlight', 'updatedAt']) &&
+        data.keys().hasOnly(['mascotHero', 'themeSeo', 'upcomingShowcase', 'reviewSpotlight', 'updatedAt']) &&
+        data.mascotHero is map && data.mascotHero.keys().size() <= 12 &&
+        data.themeSeo is map && data.themeSeo.keys().size() <= 8 &&
+        data.upcomingShowcase is map && data.upcomingShowcase.keys().size() <= 8 &&
+        data.reviewSpotlight is map && data.reviewSpotlight.keys().size() <= 12 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.createdAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().id == articleId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'shortTitle', 'summary', 'content', 'category', 'date',
+          'isoDate', 'readTime', 'author', 'image', 'status', 'featuredLead', 'tone', 'updatedAt'
+        ]) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    match /games/{gameId} {
+      allow get: if isValidId(gameId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(gameId) &&
+        isValidGame(incoming()) &&
+        incoming().id == gameId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(gameId) &&
+        isValidGame(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'englishTitle', 'shortTitle', 'genre', 'genreLabel',
+          'platforms', 'platformText', 'score', 'releaseOrder', 'summary',
+          'fullReview', 'developer', 'releaseDate', 'image', 'featured', 'updatedAt'
+        ]) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site_config';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'site_config' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'site_config' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'mascotHero', 'themeSeo', 'upcomingShowcase', 'reviewSpotlight', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /subscribers/{subscriberId} {
+      allow get: if isAdmin() && isValidId(subscriberId);
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(subscriberId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

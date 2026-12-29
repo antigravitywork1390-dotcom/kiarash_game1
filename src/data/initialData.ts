@@ -1,0 +1,554 @@
+const steamHero = (appId: number) =>
+  `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/library_hero.jpg`;
+const steamCapsule = (appId: number) =>
+  `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/capsule_616x353.jpg`;
+const steamHeader = (appId: number) =>
+  `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`;
+
+export const IMAGES = {
+  // Signature 3D interactive mascot retained from project design
+  mascot:
+    'https://lh3.googleusercontent.com/aida/ALJJyrDmV_Ho4CHfbz0FQ4rpNy_lTnfcojf03lvAD6ptmusw9J3PU8V26ykRMzIiJQsnxK5Fu2me3zaNNKZJh9GAuk1CM8emLyjaTPtznJFTIyxM3YorDb7HR7hf-h2x6gQh7_QQR0btBG09epfMEtBQLGLOKixxPJmxQ0TaPIEIcYiw4pcOICvPYtaVaQdFjvEbe_4wd7x6bW-_wG4SeYkODrQCXo_RHt0YTUNWa67J3ioW5FgsAdWFTnOc1IMHtw',
+  // Official Steam / PlayStation / Xbox game key art from Valve's official Steam CDN
+  heroBg: steamHero(1091500), // Cyberpunk 2077
+  newsFeatured1: steamCapsule(2215430), // Ghost of Tsushima Director's Cut
+  newsArticle2: steamCapsule(1551360), // Forza Horizon 5
+  gameCover1: steamCapsule(1245620), // Elden Ring
+  gameCover2: steamCapsule(2322010), // God of War Ragnarök
+  gameCover3: steamCapsule(1091500), // Cyberpunk 2077
+  starfield: steamCapsule(1716740), // Starfield
+  hollowKnight: steamCapsule(367520), // Hollow Knight
+  hades2: steamCapsule(1145350), // Hades II
+  tlou1: steamCapsule(1888930), // The Last of Us Part I
+  rdr2: steamCapsule(1174180), // Red Dead Redemption 2
+  baldursGate3: steamCapsule(1086940), // Baldur's Gate 3
+  blackMythWukong: steamCapsule(2358720), // Black Myth: Wukong
+  spiderMan2: steamHeader(2651280), // Marvel's Spider-Man 2
+  upcomingShowcase: steamHero(3017860), // DOOM: The Dark Ages
+  upcomingCapsule: steamCapsule(3017860), // DOOM: The Dark Ages
+  reviewArtwork: steamHero(412020), // Metro Exodus
+  reviewCapsule: steamCapsule(412020), // Metro Exodus
+} as const;
+
+export const IMAGE_OPTIONS = [
+  { label: 'Elden Ring (PS5 / Xbox / Steam)', url: IMAGES.gameCover1 },
+  { label: 'God of War Ragnarök (PS5 / Steam)', url: IMAGES.gameCover2 },
+  { label: 'Cyberpunk 2077 (PS5 / Xbox / Steam)', url: IMAGES.gameCover3 },
+  { label: 'Ghost of Tsushima (PS5 / Steam)', url: IMAGES.newsFeatured1 },
+  { label: 'Forza Horizon 5 (Xbox / Steam / PS5)', url: IMAGES.newsArticle2 },
+  { label: 'Starfield (Xbox / Steam)', url: IMAGES.starfield },
+  { label: 'Hollow Knight (Steam / PS5 / Xbox)', url: IMAGES.hollowKnight },
+  { label: 'Hades II (Steam)', url: IMAGES.hades2 },
+  { label: 'The Last of Us Part I (PS5 / Steam)', url: IMAGES.tlou1 },
+  { label: 'Red Dead Redemption 2 (PS5 / Xbox / Steam)', url: IMAGES.rdr2 },
+  { label: "Baldur's Gate 3 (PS5 / Xbox / Steam)", url: IMAGES.baldursGate3 },
+  { label: 'Black Myth: Wukong (PS5 / Steam)', url: IMAGES.blackMythWukong },
+  { label: "Marvel's Spider-Man 2 (PS5 / Steam)", url: IMAGES.spiderMan2 },
+  { label: 'DOOM: The Dark Ages (PS5 / Xbox / Steam)', url: IMAGES.upcomingShowcase },
+  { label: 'Metro Exodus (PS5 / Xbox / Steam)', url: IMAGES.reviewArtwork },
+];
+
+export type ContentStatus = 'published' | 'draft';
+export type ContentCategory =
+  | 'گزارش ویژه'
+  | 'پیش‌نمایش'
+  | 'صنعت گیم'
+  | 'نقد و بررسی'
+  | 'بازی‌های آینده'
+  | 'مقاله تحلیلی';
+export type GameGenreKey = 'rpg' | 'scifi' | 'racing' | 'indie';
+export type DefaultThemePreference = 'os' | 'dark' | 'light';
+export type AuraTone = 'primary' | 'tertiary';
+
+export interface Article {
+  id: string;
+  title: string;
+  shortTitle?: string;
+  summary: string;
+  content: string;
+  category: ContentCategory;
+  date: string;
+  isoDate: string;
+  readTime: string;
+  author: string;
+  image: string;
+  status: ContentStatus;
+  featuredLead?: boolean;
+  tone?: 'default' | 'secondary' | 'tertiary';
+}
+
+export interface GameItem {
+  id: string;
+  title: string;
+  englishTitle: string;
+  shortTitle: string;
+  genre: GameGenreKey;
+  genreLabel: string;
+  platforms: string[];
+  platformText: string;
+  score: number;
+  releaseOrder: number;
+  summary: string;
+  fullReview: string;
+  developer: string;
+  releaseDate: string;
+  image: string;
+  featured?: boolean;
+}
+
+export interface TrailerItem {
+  id: string;
+  title: string;
+  duration: string;
+  durationSeconds: number;
+  tag: string;
+  summary: string;
+  image: string;
+  chapters: { time: string; label: string }[];
+}
+
+export interface ReviewSpotlight {
+  id: string;
+  title: string;
+  verdict: string;
+  critic: string;
+  score: number;
+  summary: string;
+  fullText: string;
+  pros: string[];
+  cons: string[];
+  image: string;
+}
+
+export interface EditorialPick {
+  id: string;
+  category: string;
+  title: string;
+  summary: string;
+  content: string;
+  author: string;
+  readTime: string;
+  image: string;
+}
+
+export interface MascotHeroSettings {
+  floatingIdle: boolean;
+  mouseParallax: boolean;
+  themeLighting: boolean;
+  auraTone: AuraTone;
+  heroHeadline: string;
+  heroDescription: string;
+  breakingNews: string;
+}
+
+export interface ThemeSeoSettings {
+  defaultTheme: DefaultThemePreference;
+  fontFamily: string;
+  seoTitle: string;
+  seoDescription: string;
+}
+
+export interface AdminAuthSettings {
+  username: string;
+  passwordHash: string;
+  isDefaultPassword: boolean;
+  updatedAt?: string;
+}
+
+export interface UpcomingShowcase {
+  title: string;
+  badge: string;
+  platforms: string;
+  releaseDate: string;
+  image: string;
+}
+
+export interface AppDataState {
+  articles: Article[];
+  games: GameItem[];
+  trailers: TrailerItem[];
+  reviewSpotlight: ReviewSpotlight;
+  upcomingShowcase: UpcomingShowcase;
+  editorialPicks: EditorialPick[];
+  mascotHero: MascotHeroSettings;
+  themeSeo: ThemeSeoSettings;
+  adminAuth: AdminAuthSettings;
+  subscribers: string[];
+}
+
+export const INITIAL_APP_STATE: AppDataState = {
+  articles: [
+    {
+      id: 'art-1',
+      title: 'انقلاب گرافیکی نسل نهم؛ از Ghost of Tsushima تا Cyberpunk 2077 روی PS5 و Steam',
+      shortTitle: 'انقلاب گرافیکی نسل نهم روی PS5 و Steam',
+      summary:
+        'بررسی تخصصی نورپردازی پویا، رهگیری پرتو و کیفیت اجرای دو شاهکار جهان‌باز روی پلی‌استیشن ۵، ایکس‌باکس و استیم.',
+      content:
+        'در سال‌های اخیر، عرضه نسخه Director\'s Cut بازی Ghost of Tsushima روی استیم و به‌روزرسانی‌های بزرگ Cyberpunk 2077 برای کنسول‌های نسل نهم، نشان داد که نورپردازی حجمی و طراحی هنری دقیق چگونه می‌توانند استاندارد بصری جهان‌های باز را جابه‌جا کنند.\n\nدر Ghost of Tsushima هدایت بازیکن به جای نشانگرهای شلوغ رابط کاربری، با وزش باد و نورپردازی محیطی انجام می‌شود. در سوی دیگر، Cyberpunk 2077 در حالت Ray Tracing Overdrive روی استیم، بازتاب نورهای نئون روی خیابان‌های خیس Night City را به سطحی سینمایی می‌رساند.\n\nمقایسه اجرای این آثار روی PlayStation 5، Xbox Series X و Steam نشان می‌دهد که فناوری‌های بازسازی تصویر هوشمند و نرخ ۶۰ فریم ثابت، اکنون مهم‌ترین اولویت گیمرها در انتخاب پلتفرم هستند.',
+      category: 'گزارش ویژه',
+      date: '۷ دی ۱۴۰۵',
+      isoDate: '1405/10/07',
+      readTime: '۶ دقیقه',
+      author: 'سارا رادمنش',
+      image: IMAGES.newsFeatured1,
+      status: 'published',
+      featuredLead: true,
+      tone: 'default',
+    },
+    {
+      id: 'art-2',
+      title: 'Forza Horizon 5؛ استاندارد طلایی ریسینگ روی Xbox، Steam و PS5',
+      summary:
+        'چرا جاده‌های مکزیک، فیزیک رانندگی و لیست صدها خودروی لایسنس‌شده هنوز Forza Horizon 5 را بی‌رقیب نگه داشته‌اند؟',
+      content:
+        'Forza Horizon 5 ساخته Playground Games، یکی از چشم‌نوازترین و خوش‌ساخت‌ترین بازی‌های مسابقه‌ای تاریخ است که تجربه آن روی Xbox Series X، استیم و پلی‌استیشن ۵ همچنان میلیون‌ها بازیکن فعال دارد.\n\nتنوع آب‌وهوایی از طوفان‌های شن بیابانی تا جاده‌های جنگلی مرطوب، در کنار صدای موتور واقعی و شخصی‌سازی دقیق سیستم تعلیق، باعث شده چه طرفداران آرکید و چه علاقه‌مندان شبیه‌سازی از آن لذت ببرند.',
+      category: 'پیش‌نمایش',
+      date: '۵ دی ۱۴۰۵',
+      isoDate: '1405/10/05',
+      readTime: '۴ دقیقه',
+      author: 'کیان فرهادی',
+      image: IMAGES.newsArticle2,
+      status: 'published',
+      tone: 'secondary',
+    },
+    {
+      id: 'art-3',
+      title: 'درخشش بازی‌های مستقل در استیم؛ از Hollow Knight تا Hades II',
+      summary:
+        'نگاهی به آثاری که با تیم‌های کوچک اما طراحی هنری و گیم‌پلی درخشان، دل گیمرهای Steam، PS5 و Xbox را تسخیر کردند.',
+      content:
+        'فروشگاه استیم همواره خانه بهترین بازی‌های مستقل جهان بوده است. Hollow Knight با اتمسفر تاریک و نقشه هزارتویی‌اش، استاندارد جدیدی در ژانر مترویدوانیا ایجاد کرد و حالا Hades II با همان ریتم تند و روایت جذاب اساطیری، رکوردهای استقبال را جابه‌جا می‌کند.\n\nاین موفقیت‌ها بار دیگر ثابت کرد که خلاقیت، کنترل پاسخ‌گو و احترام به مخاطب می‌تواند با بزرگ‌ترین تولیدات پرهزینه رقابت کند.',
+      category: 'صنعت گیم',
+      date: '۳ دی ۱۴۰۵',
+      isoDate: '1405/10/03',
+      readTime: '۵ دقیقه',
+      author: 'نیلوفر افشار',
+      image: IMAGES.hades2,
+      status: 'published',
+      tone: 'tertiary',
+    },
+    {
+      id: 'art-4',
+      title: 'بررسی دوباره Metro Exodus روی PS5، Xbox Series X و Steam',
+      summary:
+        'تحلیل نسخه بهینه‌شده نسل نهم، نورپردازی سراسری با رهگیری پرتو و اتمسفر فراموش‌نشدنی سفر با قطار آرورا.',
+      content:
+        'Metro Exodus یکی از معدود شوترهای داستان‌محوری است که تنش بقا و سکوت سنگین را تا این حد استادانه ترکیب می‌کند. نسخه Enhanced Edition روی استیم و کنسول‌های نسل نهم با نورپردازی کاملاً پویا و صدای سه‌بعدی، حس واقعی حضور در سرزمین‌های یخ‌زده را منتقل می‌کند.',
+      category: 'نقد و بررسی',
+      date: '۶ دی ۱۴۰۵',
+      isoDate: '1405/10/06',
+      readTime: '۸ دقیقه',
+      author: 'آرمان سهرابی',
+      image: IMAGES.reviewCapsule,
+      status: 'published',
+      tone: 'default',
+    },
+    {
+      id: 'art-5',
+      title: 'DOOM: The Dark Ages — پیش‌نمایش اختصاصی نسخه PS5، Xbox و Steam',
+      summary:
+        'نگاهی نزدیک به سلاح‌های سنگین قرون‌وسطایی، سپر اره‌ای و نبردهای پرسرعت در پیش‌درآمد حماسی DOOM.',
+      content:
+        'id Software با DOOM: The Dark Ages حال‌وهوایی سنگین‌تر و تاریک‌تر به این مجموعه افسانه‌ای بخشیده است. ترکیب سپر اره‌ای برای دفع پرتابه‌ها و ضربات کوبنده نزدیک در کنار موسیقی متال حماسی، نوید یکی از هیجان‌انگیزترین اکشن‌های نسل نهم را می‌دهد.',
+      category: 'بازی‌های آینده',
+      date: '۵ دی ۱۴۰۵',
+      isoDate: '1405/10/05',
+      readTime: '۶ دقیقه',
+      author: 'پویا شریفی',
+      image: IMAGES.upcomingCapsule,
+      status: 'draft',
+      tone: 'secondary',
+    },
+  ],
+  games: [
+    {
+      id: 'game-elden-ring',
+      title: 'Elden Ring',
+      englishTitle: 'Elden Ring',
+      shortTitle: 'Elden Ring',
+      genre: 'rpg',
+      genreLabel: 'اکشن نقش‌آفرینی',
+      platforms: ['PS5', 'Xbox', 'Steam'],
+      platformText: 'PS5 • Xbox • Steam',
+      score: 9.6,
+      releaseOrder: 7,
+      summary: 'شاهکار جهان‌باز FromSoftware با باس‌فایت‌های فراموش‌نشدنی و آزادی مطلق در اکتشاف سرزمین Lands Between.',
+      fullReview:
+        'Elden Ring نقطه اوج طراحی بازی‌های سولزلایک است. تلفیق ساختار پیچیده سیاه‌چال‌ها با یک نقشه جهان‌باز پررازورمز و هنری کم‌نظیر، باعث می‌شود هر ساعت از بازی یک کشف تازه باشد. اجرا روی PS5، Xbox Series X و Steam بسیار روان و پرجزئیات است.',
+      developer: 'FromSoftware',
+      releaseDate: '۱۴۰۰ (۲۰۲۲)',
+      image: IMAGES.gameCover1,
+      featured: true,
+    },
+    {
+      id: 'game-gow-ragnarok',
+      title: 'God of War Ragnarök',
+      englishTitle: 'God of War Ragnarok',
+      shortTitle: 'God of War Ragnarök',
+      genre: 'rpg',
+      genreLabel: 'اکشن ماجراجویی',
+      platforms: ['PS5', 'Steam'],
+      platformText: 'PS5 • Steam',
+      score: 9.4,
+      releaseOrder: 8,
+      summary: 'ادامه حماسه کریتوس و آترئوس در نه قلمرو نورس با مبارزات سنگین، کارگردانی تک‌شات و روایتی عمیق.',
+      fullReview:
+        'God of War Ragnarök یکی از قوی‌ترین پرچم‌داران PlayStation است که حالا روی Steam نیز با پشتیبانی از نمایشگرهای فوق‌عریض و نرخ فریم نامحدود در دسترس قرار گرفته است. عمق رابطه پدر و پسر، صداپیشگی درخشان و طراحی باس‌ها این اثر را در رده ماندگارترین آثار تاریخ قرار می‌دهد.',
+      developer: 'Santa Monica Studio',
+      releaseDate: '۱۴۰۳ (نسخه Steam)',
+      image: IMAGES.gameCover2,
+      featured: true,
+    },
+    {
+      id: 'game-cyberpunk-2077',
+      title: 'Cyberpunk 2077',
+      englishTitle: 'Cyberpunk 2077',
+      shortTitle: 'Cyberpunk 2077',
+      genre: 'scifi',
+      genreLabel: 'علمی‌تخیلی نقش‌آفرینی',
+      platforms: ['PS5', 'Xbox', 'Steam'],
+      platformText: 'PS5 • Xbox • Steam',
+      score: 9.2,
+      releaseOrder: 6,
+      summary: 'بازگشت شکوهمند در شهر نئونی Night City با گیم‌پلی بازطراحی‌شده، داستان نفس‌گیر و گرافیک نسل نهمی.',
+      fullReview:
+        'پس از آپدیت بزرگ ۲.۰ و بسته الحاقی Phantom Liberty، بازی Cyberpunk 2077 به یکی از بهترین تجربه‌های علمی‌تخیلی نسل نهم تبدیل شده است. درخت مهارت جدید، نبردهای وسایل نقلیه و داستان‌پردازی سینمایی آن روی Steam، PS5 و Xbox ارزش تجربه بالایی دارد.',
+      developer: 'CD PROJEKT RED',
+      releaseDate: 'آپدیت ۲.۰',
+      image: IMAGES.gameCover3,
+      featured: true,
+    },
+    {
+      id: 'game-forza-horizon-5',
+      title: 'Forza Horizon 5',
+      englishTitle: 'Forza Horizon 5',
+      shortTitle: 'Forza Horizon 5',
+      genre: 'racing',
+      genreLabel: 'مسابقه‌ای',
+      platforms: ['Xbox', 'Steam', 'PS5'],
+      platformText: 'Xbox • Steam • PS5',
+      score: 9.2,
+      releaseOrder: 5,
+      summary: 'رانندگی آزاد در طبیعت خیره‌کننده مکزیک با صدها خودروی واقعی و رویدادهای آنلاین بی‌پایان.',
+      fullReview:
+        'Forza Horizon 5 یکی از پرمحتواترین و زیباترین بازی‌های ریسینگ جهان‌باز است. حس فرمان‌پذیری بی‌نقص، فیزیک پویا و گرافیک فوق‌العاده باعث شده تجربه آن در Xbox Game Pass، Steam و PlayStation 5 برای هر علاقه‌مند به سرعت ضروری باشد.',
+      developer: 'Playground Games',
+      releaseDate: '۱۴۰۰ (آپدیت PS5)',
+      image: IMAGES.newsArticle2,
+      featured: false,
+    },
+    {
+      id: 'game-starfield',
+      title: 'Starfield',
+      englishTitle: 'Starfield',
+      shortTitle: 'Starfield',
+      genre: 'scifi',
+      genreLabel: 'علمی‌تخیلی',
+      platforms: ['Xbox', 'Steam'],
+      platformText: 'Xbox • Steam',
+      score: 8.6,
+      releaseOrder: 4,
+      summary: 'کاوش فضایی عظیم Bethesda با قابلیت ساخت سفینه شخصی و سفر میان صدها منظومه ناشناخته.',
+      fullReview:
+        'Starfield به شما اجازه می‌دهد سفینه رویایی خود را طراحی کنید، خدمه جذب کنید و در میان داستان جناح‌های مختلف کهکشان قدم بردارید. این عنوان از پرچم‌داران اکوسیستم Xbox و همچنین بسیار محبوب میان مادهای جامعه Steam است.',
+      developer: 'Bethesda Game Studios',
+      releaseDate: '۱۴۰۲ (۲۰۲۳)',
+      image: IMAGES.starfield,
+      featured: false,
+    },
+    {
+      id: 'game-ghost-of-tsushima',
+      title: "Ghost of Tsushima Director's Cut",
+      englishTitle: 'Ghost of Tsushima Directors Cut',
+      shortTitle: 'Ghost of Tsushima',
+      genre: 'rpg',
+      genreLabel: 'اکشن سامورایی',
+      platforms: ['PS5', 'Steam'],
+      platformText: 'PS5 • Steam',
+      score: 9.3,
+      releaseOrder: 9,
+      summary: 'سفری شاعرانه به ژاپن فئودال با مبارزات دقیق کاتانا، عکاسی چشم‌نواز و اتمسفر بی‌رقیب.',
+      fullReview:
+        'Ghost of Tsushima ترکیب خیره‌کننده‌ای از هنر نقاشی ژاپنی و مبارزات پرتنش سامورایی است. عرضه نسخه کامل روی Steam با پشتیبانی از کنترلر DualSense، همان حس منحصربه‌فرد PS5 را به کاربران رایانه منتقل کرده است.',
+      developer: 'Sucker Punch Productions',
+      releaseDate: '۱۴۰۳ (نسخه Steam)',
+      image: IMAGES.newsFeatured1,
+      featured: false,
+    },
+    {
+      id: 'game-hollow-knight',
+      title: 'Hollow Knight',
+      englishTitle: 'Hollow Knight',
+      shortTitle: 'Hollow Knight',
+      genre: 'indie',
+      genreLabel: 'مستقل مترویدوانیا',
+      platforms: ['Steam', 'PS5', 'Xbox'],
+      platformText: 'Steam • PS5 • Xbox',
+      score: 9.5,
+      releaseOrder: 2,
+      summary: 'ماجراجویی فراموش‌نشدنی در پادشاهی زیرزمینی هالونست با طراحی دستی و موسیقی متن مسحورکننده.',
+      fullReview:
+        'Hollow Knight ثابت می‌کند که یک تیم مستقل کوچک می‌تواند یکی از بهترین بازی‌های تاریخ را خلق کند. مبارزات دقیق، نقشه گسترده و رازهای پنهان در هر گوشه، ساعت‌ها شما را غرق خود خواهد کرد.',
+      developer: 'Team Cherry',
+      releaseDate: '۱۳۹۶ (۲۰۱۷)',
+      image: IMAGES.hollowKnight,
+      featured: false,
+    },
+    {
+      id: 'game-hades-2',
+      title: 'Hades II',
+      englishTitle: 'Hades II',
+      shortTitle: 'Hades II',
+      genre: 'indie',
+      genreLabel: 'مستقل روگ‌لایک',
+      platforms: ['Steam'],
+      platformText: 'Steam',
+      score: 9.3,
+      releaseOrder: 10,
+      summary: 'دنباله پرانرژی Supergiant Games با مبارزات جادویی، اساطیر یونانی و طراحی هنری بی‌نظیر در استیم.',
+      fullReview:
+        'Hades II تمام نقاط قوت نسخه اول را بزرگ‌تر و عمیق‌تر کرده است. ترکیب جادو و سرعت عمل بالا، دیالوگ‌های هوشمندانه و موسیقی پویا، آن را به یکی از بالاترین امتیازهای کاربران در Steam تبدیل کرده است.',
+      developer: 'Supergiant Games',
+      releaseDate: '۱۴۰۳ - ۱۴۰۴',
+      image: IMAGES.hades2,
+      featured: false,
+    },
+  ],
+  trailers: [
+    {
+      id: 'tr-1',
+      title: 'تریلر رسمی Elden Ring',
+      duration: '03:45',
+      durationSeconds: 225,
+      tag: 'PS5 • XBOX • STEAM',
+      summary:
+        'نمایشی حماسی از باس‌فایت‌ها، جادوهای باستانی و مناظر باشکوه سرزمین Lands Between در Elden Ring.',
+      image: IMAGES.gameCover1,
+      chapters: [
+        { time: '00:00', label: 'معرفی Lands Between' },
+        { time: '01:05', label: 'نبرد با باس‌های کلیدی' },
+        { time: '02:20', label: 'سلاح‌ها و جادوهای جدید' },
+      ],
+    },
+    {
+      id: 'tr-2',
+      title: 'معرفی سینمایی DOOM: The Dark Ages',
+      duration: '02:18',
+      durationSeconds: 138,
+      tag: 'OFFICIAL 4K',
+      summary:
+        'رونمایی رسمی از سپر اره‌ای، نبرد با غول‌های جهنمی و دنیای تاریک قرون‌وسطایی DOOM: The Dark Ages.',
+      image: IMAGES.upcomingCapsule,
+      chapters: [
+        { time: '00:00', label: 'آغاز نبرد تاریک' },
+        { time: '00:52', label: 'معرفی سپر اره‌ای' },
+        { time: '01:40', label: 'پلتفرم‌های PS5، Xbox و Steam' },
+      ],
+    },
+    {
+      id: 'tr-3',
+      title: 'نگاهی به بازسازی The Last of Us Part I',
+      duration: '04:12',
+      durationSeconds: 252,
+      tag: 'PS5 • STEAM',
+      summary:
+        'مقایسه جزئیات چهره، نورپردازی و هوش مصنوعی همراهان در بازسازی تحسین‌شده Naughty Dog برای PS5 و Steam.',
+      image: IMAGES.tlou1,
+      chapters: [
+        { time: '00:00', label: 'تحول انیمیشن چهره' },
+        { time: '01:30', label: 'طراحی صدای سه‌بعدی' },
+        { time: '03:10', label: 'ویژگی‌های اختصاصی نسخه Steam' },
+      ],
+    },
+  ],
+  reviewSpotlight: {
+    id: 'rev-metro',
+    title: 'بررسی بازی Metro Exodus',
+    verdict: 'شاهکار اتمسفریک',
+    critic: 'آرمان سهرابی',
+    score: 9.3,
+    summary:
+      'تجربه‌ای نفس‌گیر از بقا در سرزمین‌های ویران‌شده با طراحی صدای بی‌رقیب، گرافیک چشم‌نواز و سفری به‌یادماندنی با قطار آرورا روی PS5، Xbox و Steam.',
+    fullText:
+      'Metro Exodus یادآوری قدرتمندی است که شوترهای تک‌نفره داستان‌محور همچنان می‌توانند عمیق‌ترین احساسات را در مخاطب برانگیزند. از تونل‌های تاریک و خفقان‌آور مسکو تا بیابان‌های سوزان و جنگل‌های پاییزی، هر فصل حال‌وهوای منحصربه‌فرد خود را دارد.\n\nطراحی صدای فضایی، مدیریت مهمات و سیستم نورپردازی رهگیری پرتو در نسخه Enhanced Edition روی Steam، PS5 و Xbox Series X، این بازی را به یکی از ماندگارترین آثار ژانر بقا تبدیل کرده است.',
+    pros: [
+      'اتمسفر سنگین و گرافیک واقع‌گرایانه نسل نهمی',
+      'تنوع محیطی عالی میان فضاهای بسته و جهان نیمه‌باز',
+    ],
+    cons: [
+      'کنترل کمی سنگین شخصیت در برخی نبردهای نزدیک',
+      'هوش مصنوعی ناهمگون دشمنان در نور روز',
+    ],
+    image: IMAGES.reviewCapsule,
+  },
+  upcomingShowcase: {
+    title: 'DOOM: The Dark Ages',
+    badge: 'ویژه‌نامه اکشن نسل نهم',
+    platforms: 'PS5 • Xbox Series X • Steam',
+    releaseDate: 'پاییز و زمستان ۱۴۰۵',
+    image: IMAGES.upcomingShowcase,
+  },
+  editorialPicks: [
+    {
+      id: 'pick-1',
+      category: 'مقاله تحلیلی',
+      title: 'روایت محیطی در The Last of Us Part I و بازی‌های مدرن',
+      summary: 'چگونه جزئیات محیطی و طراحی چهره جای میان‌پرده‌های طولانی را گرفتند؟',
+      content:
+        'استودیو Naughty Dog در The Last of Us Part I با اتکا بر ظرافت نگاه شخصیت‌ها و روایت محیطی فضاهای متروکه، بدون نیاز به دیالوگ‌های اضافی بیشترین بار عاطفی را منتقل می‌کند.\n\nهمین الگو در Elden Ring و Ghost of Tsushima نیز باعث شده بازیکن خود را کاشف واقعی داستان بداند.',
+      author: 'مهدی کاظمی',
+      readTime: '۸ دقیقه',
+      image: IMAGES.tlou1,
+    },
+    {
+      id: 'pick-2',
+      category: 'راهنمای پلتفرم',
+      title: "مقایسه تجربه Baldur's Gate 3 روی PS5، Xbox و Steam",
+      summary: 'بررسی رابط کاربری کنترلر، پشتیبانی از مادها و نرخ فریم در سه پلتفرم اصلی.',
+      content:
+        "Baldur's Gate 3 یکی از عمیق‌ترین نقش‌آفرینی‌های تاریخ است. نسخه Steam به دلیل کنترل موس و صفحه‌کلید و دسترسی گسترده به مادها برتری فنی دارد، در حالی که تجربه دو نفره روی مبل با کنترلر در PlayStation 5 و Xbox Series X لذت بی‌رقیبی ارائه می‌دهد.",
+      author: 'رضا بهرامی',
+      readTime: '۹ دقیقه',
+      image: IMAGES.baldursGate3,
+    },
+    {
+      id: 'pick-3',
+      category: 'ویژه‌نامه تحریریه',
+      title: 'چرا Red Dead Redemption 2 هنوز زنده‌ترین جهان باز تاریخ است؟',
+      summary: 'مروری بر هوش مصنوعی حیوانات، فیزیک پویا و جزئیات شگفت‌انگیز ساخته Rockstar.',
+      content:
+        'سال‌ها پس از انتشار، هنوز هیچ جهان‌بازی نتوانسته به اندازه Red Dead Redemption 2 حس زنده بودن را در تک‌تک شهرها، اردوگاه‌ها و آب‌وهوای پویا خلق کند. اجرای نسخه Steam با وضوح بالا همچنان یکی از بهترین بنچمارک‌های بصری دنیای گیم است.',
+      author: 'سارا رادمنش',
+      readTime: '۷ دقیقه',
+      image: IMAGES.rdr2,
+    },
+  ],
+  mascotHero: {
+    floatingIdle: true,
+    mouseParallax: true,
+    themeLighting: true,
+    auraTone: 'primary',
+    heroHeadline: 'جهانِ بازی‌ها؛ فراتر از مرزهای واقعیت',
+    heroDescription:
+      'مجله تعاملی دنیای بازی با پوشش تخصصی جدیدترین آثار PlayStation، Xbox و Steam، بررسی‌های عمیق، تریلرهای رسمی و همراهی کاراکتر سه‌بعدی اختصاصی شما.',
+    breakingNews: 'ویژه‌نامه اختصاصی: بررسی آثار برتر PlayStation 5، Xbox Series X و Steam با تصاویر رسمی',
+  },
+  themeSeo: {
+    defaultTheme: 'dark',
+    fontFamily: 'Vazirmatn (وزیرمتن - پیش‌فرض)',
+    seoTitle: 'دنیای بازی | GAMING WORLD — مجله بازی‌های PlayStation، Xbox و Steam',
+    seoDescription:
+      'مجله تخصصی بازی‌های ویدیویی با پوشش اخبار، بررسی‌ها و تریلرهای رسمی بازی‌های PlayStation 5، Xbox و Steam.',
+  },
+  adminAuth: {
+    username: 'admin',
+    passwordHash: '',
+    isDefaultPassword: true,
+  },
+  subscribers: ['reader@gamingworld.ir'],
+};
+
+export const STORAGE_KEY = 'gw_app_state_v2';
+export const LEGACY_STORAGE_KEY = 'gw_app_state_v1';
+export const THEME_STORAGE_KEY = 'gw-theme';

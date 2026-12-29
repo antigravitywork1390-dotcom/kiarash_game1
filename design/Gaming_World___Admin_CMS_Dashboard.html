@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="fa" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پنل مدیریت محتوا | GAMING WORLD CMS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="1d12d0977c56f9b7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#B50716',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D92B2B',
+        'light-on-primary-container': '#FFF6F4',
+        'light-secondary': '#0051D5',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBEAFE',
+        'light-on-secondary-container': '#002A78',
+        'light-tertiary': '#9E3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#C74700',
+        'light-on-tertiary-container': '#FFF6F3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF8F3',
+        'light-on-background': '#181B25',
+        'light-surface': '#FBF8F3',
+        'light-surface-dim': '#E8E2D8',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F0E7',
+        'light-surface-container': '#EDE7DC',
+        'light-surface-container-high': '#E4DDD0',
+        'light-surface-container-highest': '#DAD2C3',
+        'light-on-surface': '#181B25',
+        'light-surface-variant': '#F3E6E2',
+        'light-on-surface-variant': '#4A3F3D',
+        'light-outline': '#7D706B',
+        'light-outline-variant': '#D5CCC7',
+        'light-inverse-surface': '#151B28',
+        'light-inverse-on-surface': '#F1F5F9',
+        'light-inverse-primary': '#60A5FA',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#081C3A',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#EFF6FF',
+        'dark-secondary': '#FF897F',
+        'dark-on-secondary': '#410002',
+        'dark-secondary-container': '#93000E',
+        'dark-on-secondary-container': '#FFDAD6',
+        'dark-tertiary': '#C4B5FD',
+        'dark-on-tertiary': '#2E1065',
+        'dark-tertiary-container': '#5B21B6',
+        'dark-on-tertiary-container': '#EDE9FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B0E17',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B0E17',
+        'dark-surface-dim': '#070910',
+        'dark-surface-bright': '#232A3D',
+        'dark-surface-container-lowest': '#070910',
+        'dark-surface-container-low': '#111624',
+        'dark-surface-container': '#161C2D',
+        'dark-surface-container-high': '#1E263B',
+        'dark-surface-container-highest': '#27314A',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#242B3D',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#2E374D',
+        'dark-inverse-surface': '#FBF8F3',
+        'dark-inverse-on-surface': '#181B25',
+        'dark-inverse-primary': '#B50716',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Vazirmatn"', 'sans-serif'],
+        'headline': ['"Vazirmatn"', 'sans-serif'],
+        'title': ['"Vazirmatn"', 'sans-serif'],
+        'body': ['"Vazirmatn"', 'sans-serif'],
+        'label': ['"Vazirmatn"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '72px', letterSpacing: '-0.5px', fontWeight: '900' }],
+        'display-xl-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '900' }],
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '42px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'mascot-float': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'mascot-float': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'mascot-float': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
+
+  <div class="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:flex-row">
+    <!-- Persistent RTL Sidebar -->
+    <aside class="w-full lg:w-64 shrink-0 min-h-screen bg-light-surface-container-low dark:bg-dark-surface-container-low border-b lg:border-b-0 lg:border-l border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-10 h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">stadia_controller</span>
+          </div>
+          <div>
+            <span class="font-headline text-title-md block" data-design-text-token="title-md">دنیای بازی CMS</span>
+            <span class="font-mono text-label-sm text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">v2.4 ADMIN</span>
+          </div>
+        </div>
+
+        <nav class="flex flex-col gap-gutter-xs" aria-label="منوی پنل مدیریت">
+          <button type="button" data-tab="overview" class="cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg text-right">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">داشبورد و آمار</span>
+          </button>
+          <button type="button" data-tab="content" class="cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg text-right">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">newspaper</span>
+            <span data-design-text-token="label-lg">اخبار، بازی‌ها و بررسی‌ها</span>
+          </button>
+          <button type="button" data-tab="mascot" class="cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg text-right">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">face_retouching_natural</span>
+            <span data-design-text-token="label-lg">کاراکتر سه‌بعدی و هیرو</span>
+          </button>
+          <button type="button" data-tab="theme" class="cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg text-right">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-lg">تنظیمات تم، رنگ و سئو</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-sm">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDmV_Ho4CHfbz0FQ4rpNy_lTnfcojf03lvAD6ptmusw9J3PU8V26ykRMzIiJQsnxK5Fu2me3zaNNKZJh9GAuk1CM8emLyjaTPtznJFTIyxM3YorDb7HR7hf-h2x6gQh7_QQR0btBG09epfMEtBQLGLOKixxPJmxQ0TaPIEIcYiw4pcOICvPYtaVaQdFjvEbe_4wd7x6bW-_wG4SeYkODrQCXo_RHt0YTUNWa67J3ioW5FgsAdWFTnOc1IMHtw" alt="مدیر کل" class="w-10 h-10 rounded-full object-cover bg-light-surface dark:bg-dark-surface" data-stitch-original-src="e70444b484fa4567===../../images/mascot_transparent.png">
+        <div class="min-w-0">
+          <span class="font-label text-label-lg block" data-design-text-token="label-lg">سردبیر کل</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">دسترسی کامل سیستم</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main CMS Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-20 px-gutter-xl border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 id="cms-page-title" class="font-headline text-headline-md" data-design-text-token="headline-md">داشبورد مدیریت مجله دنیای بازی</h1>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button id="cms-theme-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">
+            <span id="cms-theme-icon" class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">light_mode</span>
+            <span data-design-text-token="label-sm">تغییر تم</span>
+          </button>
+          <button type="button" onclick="document.getElementById(&#39;new-post-modal&#39;).hidden=false" class="inline-flex items-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">انتشار مطلب جدید</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-gutter-xl flex-1 flex flex-col gap-gutter-xl">
+        <!-- TAB 1: OVERVIEW -->
+        <section id="tab-overview" class="cms-tab-panel flex flex-col gap-gutter-xl">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">بازدید امروز</span>
+              <span class="font-display text-headline-lg text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="headline-lg">48,920</span>
+              <span class="font-label text-label-sm text-success dark:text-dark-primary" data-design-text-token="label-sm">+۱۸٪ نسبت به دیروز</span>
+            </div>
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">مقالات و بررسی‌ها</span>
+              <span class="font-display text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,284</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">۱۲ پیش‌نویس آماده انتشار</span>
+            </div>
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">بازی‌های ثبت‌شده</span>
+              <span class="font-display text-headline-lg tabular-nums" data-design-text-token="headline-lg">642</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">به‌روزرسانی خودکار فعال</span>
+            </div>
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">تعامل با کاراکتر سه‌بعدی</span>
+              <span class="font-display text-headline-lg text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="headline-lg">92.4%</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">انیمیشن پارالاکس فعال</span>
+            </div>
+          </div>
+
+          <!-- Recent Content Table -->
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg" data-design-text-token="title-lg">آخرین مطالب منتشر شده</h2>
+              <input type="text" placeholder="جستجو در مطالب..." class="px-gutter-md py-1.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+            </div>
+            <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+              <table class="w-full text-right border-collapse">
+                <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">عنوان</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">دسته‌بندی</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">وضعیت</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">تاریخ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                  <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                    <td class="px-gutter-md py-3 font-body text-body-md">انقلاب گرافیکی نسل نهم در بازی‌های جهان‌باز</td>
+                    <td class="px-gutter-md py-3 font-label text-label-sm">گزارش ویژه</td>
+                    <td class="px-gutter-md py-3"><span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-success dark:text-dark-primary font-label text-label-sm">منتشر شده</span></td>
+                    <td class="px-gutter-md py-3 font-mono text-mono-md tabular-nums">1405/10/07</td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                    <td class="px-gutter-md py-3 font-body text-body-md">بررسی کامل مترو: آخرین سپیده‌دم (امتیاز ۹.۵)</td>
+                    <td class="px-gutter-md py-3 font-label text-label-sm">نقد و بررسی</td>
+                    <td class="px-gutter-md py-3"><span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-success dark:text-dark-primary font-label text-label-sm">منتشر شده</span></td>
+                    <td class="px-gutter-md py-3 font-mono text-mono-md tabular-nums">1405/10/06</td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                    <td class="px-gutter-md py-3 font-body text-body-md">پروژه تایتان: پروتکل صفر — پیش‌نمایش اختصاصی</td>
+                    <td class="px-gutter-md py-3 font-label text-label-sm">بازی‌های آینده</td>
+                    <td class="px-gutter-md py-3"><span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-warning dark:text-dark-tertiary font-label text-label-sm">پیش‌نویس</span></td>
+                    <td class="px-gutter-md py-3 font-mono text-mono-md tabular-nums">1405/10/05</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MASCOT & HERO MANAGER -->
+        <section id="tab-mascot" hidden class="cms-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <div class="lg:col-span-7 p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-title-lg" data-design-text-token="title-lg">تنظیمات کاراکتر سه‌بعدی و بخش هیرو</h2>
+            <label class="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-body text-body-md">انیمیشن شناور مداوم (Floating Idle)</span>
+              <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+            </label>
+            <label class="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-body text-body-md">واکنش به حرکت ماوس (Mouse Parallax)</span>
+              <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+            </label>
+            <label class="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-body text-body-md">تغییر نورپردازی کاراکتر با تغییر تم</span>
+              <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+            </label>
+            <div class="flex flex-col gap-gutter-xs">
+              <label class="font-label text-label-sm">تیتر اصلی بخش هیرو</label>
+              <input type="text" value="جهانِ بازی‌ها؛ فراتر از مرزهای واقعیت" class="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+            </div>
+            <button type="button" class="self-start px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">ذخیره تغییرات در پایگاه داده</button>
+          </div>
+          <div class="lg:col-span-5 p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center justify-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDmV_Ho4CHfbz0FQ4rpNy_lTnfcojf03lvAD6ptmusw9J3PU8V26ykRMzIiJQsnxK5Fu2me3zaNNKZJh9GAuk1CM8emLyjaTPtznJFTIyxM3YorDb7HR7hf-h2x6gQh7_QQR0btBG09epfMEtBQLGLOKixxPJmxQ0TaPIEIcYiw4pcOICvPYtaVaQdFjvEbe_4wd7x6bW-_wG4SeYkODrQCXo_RHt0YTUNWa67J3ioW5FgsAdWFTnOc1IMHtw" alt="پیش‌نمایش کاراکتر" class="w-56 h-auto object-contain" data-stitch-original-src="e70444b484fa4567===../../images/mascot_transparent.png">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">پیش‌نمایش زنده کاراکتر صفحه اصلی</span>
+          </div>
+        </section>
+
+        <!-- TAB 3: THEME & SEO -->
+        <section id="tab-theme" hidden class="cms-tab-panel p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-title-lg" data-design-text-token="title-lg">تنظیمات تم دوگانه، فونت و سئو</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label class="font-label text-label-sm">تم پیش‌فرض بازدیدکننده جدید</label>
+              <select class="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                <option>تشخیص خودکار سیستم‌عامل (OS Preference)</option>
+                <option>حالت تاریک سینمایی (Dark Mode)</option>
+                <option>حالت روشن تحریریه (Light Mode)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label class="font-label text-label-sm">فونت اصلی فارسی</label>
+              <select class="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                <option>Vazirmatn (وزیرمتن - پیش‌فرض)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: CONTENT -->
+        <section id="tab-content" hidden class="cms-tab-panel p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <h2 class="font-headline text-title-lg mb-gutter-md" data-design-text-token="title-lg">مدیریت یکپارچه اخبار، بازی‌ها و نقدها</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">تمام بخش‌های صفحه اصلی شامل اخبار، بازی‌های برگزیده، بازی‌های آینده، تریلرها و نقدهای تخصصی از این بخش به پایگاه داده متصل هستند.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- New Post Modal -->
+  <div id="new-post-modal" hidden class="fixed inset-0 z-50 bg-dark-scrim/75 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-lg rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-title-lg">انتشار مطلب جدید</h3>
+        <button type="button" onclick="document.getElementById(&#39;new-post-modal&#39;).hidden=true" aria-label="بستن"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <input type="text" placeholder="عنوان خبر یا بررسی..." class="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+      <textarea rows="4" placeholder="متن کامل مقاله..." class="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"></textarea>
+      <button type="button" onclick="document.getElementById(&#39;new-post-modal&#39;).hidden=true" class="px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">انتشار در سایت</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('cms-theme-btn');
+      const themeIcon = document.getElementById('cms-theme-icon');
+      themeBtn.addEventListener('click', function () {
+        htmlEl.classList.toggle('dark');
+        themeIcon.textContent = htmlEl.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+      });
+
+      const navBtns = document.querySelectorAll('.cms-nav-btn');
+      const panels = document.querySelectorAll('.cms-tab-panel');
+      navBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.dataset.tab;
+          panels.forEach(function (p) { p.hidden = p.id !== ('tab-' + target); });
+          navBtns.forEach(function (b) {
+            b.className = 'cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg text-right';
+          });
+          btn.className = 'cms-nav-btn w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg text-right';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
