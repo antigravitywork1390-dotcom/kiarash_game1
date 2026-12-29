@@ -1379,12 +1379,12 @@ export function HomepageView({
               <motion.div
                 whileHover={{ rotate: 10, scale: 1.08 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-                className="shrink-0 w-[76px] h-[76px] rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-1.5 shadow-sm flex items-center justify-center"
+                className="shrink-0 w-[76px] h-[76px] rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-1 shadow-sm flex items-center justify-center"
               >
                 <ResilientImage
                   src={IMAGES.mascot}
                   alt="نماد دنیای بازی"
-                  className="w-full h-full object-contain mascot-float-anim"
+                  className="w-full h-full object-contain mascot-float-anim drop-shadow-md"
                   transparentFallback
                 />
               </motion.div>

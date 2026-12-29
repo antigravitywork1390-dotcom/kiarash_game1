@@ -253,11 +253,11 @@ export function MascotStage({
                 alt="کاراکتر سه‌بعدی اختصاصی دنیای بازی"
                 loading={size === 'hero' ? 'eager' : 'lazy'}
                 fetchPriority={size === 'hero' ? 'high' : undefined}
-                className={`${imgSizeClass} object-contain transition-[filter] duration-500 ${
+                className={`${imgSizeClass} max-h-[360px] sm:max-h-[420px] object-contain transition-[filter] duration-500 ${
                   themeLighting
                     ? auraTone === 'tertiary'
-                      ? 'drop-shadow-[0_18px_28px_rgba(158,55,0,0.22)] dark:drop-shadow-[0_24px_38px_rgba(196,181,253,0.38)]'
-                      : 'drop-shadow-[0_18px_28px_rgba(181,7,22,0.18)] dark:drop-shadow-[0_24px_38px_rgba(96,165,250,0.36)]'
+                      ? 'drop-shadow-[0_20px_30px_rgba(158,55,0,0.24)] dark:drop-shadow-[0_24px_38px_rgba(196,181,253,0.4)]'
+                      : 'drop-shadow-[0_20px_30px_rgba(181,7,22,0.2)] dark:drop-shadow-[0_24px_38px_rgba(96,165,250,0.38)]'
                     : 'drop-shadow-xl dark:drop-shadow-2xl'
                 }`}
                 transparentFallback

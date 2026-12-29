@@ -1,3 +1,5 @@
+import gamingMascotImg from '../assets/images/gaming_mascot_transparent.png';
+
 const steamHero = (appId: number) =>
   `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/library_hero.jpg`;
 const steamCapsule = (appId: number) =>
@@ -6,9 +8,8 @@ const steamHeader = (appId: number) =>
   `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`;
 
 export const IMAGES = {
-  // Signature 3D interactive mascot retained from project design
-  mascot:
-    'https://lh3.googleusercontent.com/aida/ALJJyrDmV_Ho4CHfbz0FQ4rpNy_lTnfcojf03lvAD6ptmusw9J3PU8V26ykRMzIiJQsnxK5Fu2me3zaNNKZJh9GAuk1CM8emLyjaTPtznJFTIyxM3YorDb7HR7hf-h2x6gQh7_QQR0btBG09epfMEtBQLGLOKixxPJmxQ0TaPIEIcYiw4pcOICvPYtaVaQdFjvEbe_4wd7x6bW-_wG4SeYkODrQCXo_RHt0YTUNWa67J3ioW5FgsAdWFTnOc1IMHtw',
+  // Permanent locally bundled 3D interactive mascot (works on all phones, browsers & hosts)
+  mascot: gamingMascotImg,
   // Official Steam / PlayStation / Xbox game key art from Valve's official Steam CDN
   heroBg: steamHero(1091500), // Cyberpunk 2077
   newsFeatured1: steamCapsule(2215430), // Ghost of Tsushima Director's Cut

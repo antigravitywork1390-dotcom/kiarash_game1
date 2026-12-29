@@ -472,7 +472,7 @@ export function AdminCmsView({
           <ResilientImage
             src={IMAGES.mascot}
             alt="مدیر کل"
-            className="w-10 h-10 rounded-full object-cover bg-light-surface dark:bg-dark-surface shrink-0 mascot-float-anim"
+            className="w-10 h-10 rounded-full object-contain p-0.5 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shrink-0 mascot-float-anim"
             transparentFallback
           />
           <div className="min-w-0">
