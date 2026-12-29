@@ -208,10 +208,10 @@ export function MediaPickerModal({
                         : 'در حال ذخیره...'
                       : acceptType === 'video'
                         ? hasGoogleAdmin
-                          ? 'آپلود ویدیو روی هاست (MP4 / WebM / MOV)'
+                          ? 'آپلود ویدیو روی هاست سایت'
                           : 'آپلود ویدیو (محلی مرورگر)'
                         : hasGoogleAdmin
-                          ? 'آپلود تصویر روی هاست (PNG / JPG / WebP)'
+                          ? 'آپلود تصویر روی هاست سایت'
                           : 'آپلود تصویر (محلی مرورگر)'}
                   </span>
                 </button>
@@ -241,8 +241,8 @@ export function MediaPickerModal({
                       onChange={(e) => setUrlDraft(e.target.value)}
                       placeholder={
                         acceptType === 'video'
-                          ? 'https://youtube.com/... یا MP4 / آپارات'
-                          : 'https://... لینک تصویر'
+                          ? 'نشانی مستقیم ویدیو، آپارات یا یوتیوب'
+                          : 'نشانی مستقیم تصویر'
                       }
                       className="w-full h-12 pr-9 pl-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-sm text-left font-mono"
                     />
@@ -348,7 +348,7 @@ export function MediaPickerModal({
               {acceptType === 'image' && (
                 <div className="flex flex-col gap-2">
                   <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    گالری تصاویر رسمی آماده (PlayStation / Xbox / Steam)
+                    گالری تصاویر رسمی آماده (پلی‌استیشن، ایکس‌باکس و استیم)
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {IMAGE_OPTIONS.map((opt) => (

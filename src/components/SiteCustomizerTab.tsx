@@ -46,7 +46,7 @@ export function SiteCustomizerTab({ siteChrome, onSave, onNotify }: SiteCustomiz
         <div>
           <h2 className="font-headline text-title-lg flex items-center gap-2">
             <SlidersHorizontal className="w-5 h-5 text-light-primary dark:text-dark-primary" />
-            <span>سفارشی‌ساز کامل سایت (مشابه وردپرس)</span>
+            <span>سفارشی‌ساز کامل ظاهر و متن‌های سایت</span>
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
             نام برند، دکمه‌های صفحه اول، نوار اخبار متحرک، تیتر تمام بخش‌ها و فوتر را به‌صورت زنده تغییر دهید.
@@ -79,13 +79,12 @@ export function SiteCustomizerTab({ siteChrome, onSave, onNotify }: SiteCustomiz
               />
             </label>
             <label className="flex flex-col gap-1 font-label text-label-sm">
-              <span>زیرنام برند (انگلیسی)</span>
+              <span>زیرنام برند</span>
               <input
                 type="text"
-                dir="ltr"
                 value={draft.brandSubtitle}
                 onChange={(e) => setDraft((d) => ({ ...d, brandSubtitle: e.target.value }))}
-                className={`${inputCls} font-mono text-left`}
+                className={inputCls}
               />
             </label>
           </div>
@@ -110,13 +109,12 @@ export function SiteCustomizerTab({ siteChrome, onSave, onNotify }: SiteCustomiz
             </label>
           </div>
           <label className="flex flex-col gap-1 font-label text-label-sm">
-            <span>کد شماره مجله (Issue Code)</span>
+            <span>شماره و برچسب نسخه مجله</span>
             <input
               type="text"
-              dir="ltr"
               value={draft.issueCode}
               onChange={(e) => setDraft((d) => ({ ...d, issueCode: e.target.value }))}
-              className={`${inputCls} font-mono text-left`}
+              className={inputCls}
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -174,7 +172,7 @@ export function SiteCustomizerTab({ siteChrome, onSave, onNotify }: SiteCustomiz
         {/* Marquee Ticker */}
         <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
           <h3 className="font-headline text-title-md text-light-primary dark:text-dark-primary">
-            نوار اخبار متحرک (Marquee)
+            نوار اخبار متحرک زیر بخش آغازین
           </h3>
           <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             هر خط یک عبارت نمایش‌داده‌شده در نوار متحرک زیر بخش هیرو است.

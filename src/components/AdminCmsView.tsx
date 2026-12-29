@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   Newspaper,
   Sparkles,
-  Palette,
   ShieldCheck,
   Sun,
   Moon,
@@ -16,15 +15,12 @@ import {
   Trash2,
   Edit3,
   Check,
-  RotateCcw,
   LogOut,
   Eye,
   EyeOff,
   AlertTriangle,
   Film,
   Image as ImageIcon,
-  SlidersHorizontal,
-  FolderOpen,
   Copy,
   ExternalLink,
   Link2,
@@ -37,7 +33,6 @@ import {
   type Article,
   type ContentCategory,
   type ContentStatus,
-  type DefaultThemePreference,
   type EditorialPick,
   type GameGenreKey,
   type GameItem,
@@ -60,10 +55,8 @@ import {
   navigateTo,
 } from '../lib/routing';
 import { ResilientImage } from './ResilientImage';
-import { MascotStage, type MascotMotionMode } from './MascotStage';
 import { AnimatedCounter } from './MotionPrimitives';
-import { MediaLibraryTab } from './MediaLibraryTab';
-import { SiteCustomizerTab } from './SiteCustomizerTab';
+import { KiarashEditorTab } from './KiarashEditorTab';
 import { MediaPickerModal } from './MediaPickerModal';
 
 interface AdminCmsViewProps {
@@ -95,16 +88,13 @@ interface AdminCmsViewProps {
   onResetDefaults: () => void;
 }
 
-type CmsTab = 'overview' | 'content' | 'media' | 'customize' | 'mascot' | 'theme' | 'security';
+type CmsTab = 'overview' | 'kiarash' | 'content' | 'security';
 type ContentSubTab = 'articles' | 'games' | 'trailers' | 'sections';
 
 const TAB_TITLES: Record<CmsTab, string> = {
   overview: 'داشبورد مدیریت مجله دنیای بازی',
+  kiarash: 'ویرایشگر کیارش',
   content: 'مدیریت یکپارچه اخبار، بازی‌ها، تریلرها و بخش‌ها',
-  media: 'کتابخانه رسانه و آپلود تصویر و ویدیو',
-  customize: 'سفارشی‌ساز کامل ظاهر و متن‌های سایت',
-  mascot: 'تنظیمات کاراکتر سه‌بعدی و بخش هیرو',
-  theme: 'تنظیمات تم دوگانه، فونت و سئو',
   security: 'امنیت، نام کاربری و رمز ورود پنل',
 };
 
@@ -157,10 +147,7 @@ export function AdminCmsView({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ContentStatus>('all');
   const [toast, setToast] = useState<{ msg: string; tone?: 'ok' | 'err' } | null>(null);
-  const [previewMode, setPreviewMode] = useState<MascotMotionMode>('float');
 
-  const [mascotDraft, setMascotDraft] = useState<MascotHeroSettings>(data.mascotHero);
-  const [seoDraft, setSeoDraft] = useState<ThemeSeoSettings>(data.themeSeo);
   const [reviewDraft, setReviewDraft] = useState<ReviewSpotlight>(data.reviewSpotlight);
   const [reviewProsText, setReviewProsText] = useState(data.reviewSpotlight.pros.join('\n'));
   const [reviewConsText, setReviewConsText] = useState(data.reviewSpotlight.cons.join('\n'));
@@ -196,7 +183,7 @@ export function AdminCmsView({
   const [gSlug, setGSlug] = useState('');
   const [gEnglishTitle, setGEnglishTitle] = useState('');
   const [gGenre, setGGenre] = useState<GameGenreKey>('rpg');
-  const [gPlatforms, setGPlatforms] = useState('PS5 • Xbox • Steam');
+  const [gPlatforms, setGPlatforms] = useState('پلی‌استیشن ۵ • ایکس‌باکس • استیم');
   const [gScore, setGScore] = useState('9.0');
   const [gDeveloper, setGDeveloper] = useState('');
   const [gReleaseDate, setGReleaseDate] = useState('زمستان ۱۴۰۵');
@@ -211,7 +198,7 @@ export function AdminCmsView({
   const [trTitle, setTrTitle] = useState('');
   const [trSlug, setTrSlug] = useState('');
   const [trDuration, setTrDuration] = useState('03:00');
-  const [trTag, setTrTag] = useState('4K HDR');
+  const [trTag, setTrTag] = useState('کیفیت بالا');
   const [trImage, setTrImage] = useState<string>(IMAGES.gameCover1);
   const [trVideoUrl, setTrVideoUrl] = useState('');
   const [trSummary, setTrSummary] = useState('');
@@ -228,7 +215,7 @@ export function AdminCmsView({
   const [pkSummary, setPkSummary] = useState('');
   const [pkContent, setPkContent] = useState('');
 
-  // Shared WordPress-style Media Picker state
+  // Shared Media Picker state
   const [pickerState, setPickerState] = useState<{
     open: boolean;
     acceptType: 'image' | 'video';
@@ -307,7 +294,7 @@ export function AdminCmsView({
     setTrTitle('');
     setTrSlug('');
     setTrDuration('03:00');
-    setTrTag('4K HDR');
+    setTrTag('کیفیت بالا');
     setTrImage(IMAGES.gameCover1);
     setTrVideoUrl('');
     setTrSummary('');
@@ -337,7 +324,7 @@ export function AdminCmsView({
       slug: cleanSlug,
       duration: trDuration.trim() || '03:00',
       durationSeconds: secs > 0 ? secs : 180,
-      tag: trTag.trim() || '4K HDR',
+      tag: trTag.trim() || 'کیفیت بالا',
       image: trImage,
       videoUrl: trVideoUrl.trim() || undefined,
       summary: trSummary.trim() || trTitle.trim(),
@@ -413,7 +400,7 @@ export function AdminCmsView({
     setGSlug('');
     setGEnglishTitle('');
     setGGenre('rpg');
-    setGPlatforms('PS5 • Xbox • Steam');
+    setGPlatforms('پلی‌استیشن ۵ • ایکس‌باکس • استیم');
     setGScore('8.8');
     setGDeveloper('');
     setGReleaseDate('زمستان ۱۴۰۵');
@@ -554,16 +541,6 @@ export function AdminCmsView({
     showToast('بخش نقد ویژه و بازی آینده ذخیره شد.');
   };
 
-  const handleSaveMascot = () => {
-    onUpdateMascotHero(mascotDraft);
-    showToast('تنظیمات کاراکتر سه‌بعدی و هیرو ذخیره شد.');
-  };
-
-  const handleSaveSeo = () => {
-    onUpdateThemeSeo(seoDraft);
-    showToast('تنظیمات تم و سئو با موفقیت به‌روزرسانی شد.');
-  };
-
   const handleSaveSecurity = async (e: FormEvent) => {
     e.preventDefault();
     const cleanUser = secUsername.trim();
@@ -608,11 +585,8 @@ export function AdminCmsView({
 
   const navItems: { id: CmsTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: 'داشبورد و آمار', icon: LayoutDashboard },
+    { id: 'kiarash', label: 'ویرایشگر کیارش', icon: Sparkles },
     { id: 'content', label: 'مطالب، بازی‌ها و تریلرها', icon: Newspaper },
-    { id: 'media', label: 'کتابخانه رسانه (آپلود)', icon: FolderOpen },
-    { id: 'customize', label: 'ویرایش کل سایت', icon: SlidersHorizontal },
-    { id: 'mascot', label: 'کاراکتر سه‌بعدی و هیرو', icon: Sparkles },
-    { id: 'theme', label: 'تم، رنگ و سئو', icon: Palette },
     { id: 'security', label: 'امنیت و رمز ورود', icon: ShieldCheck },
   ];
 
@@ -630,9 +604,9 @@ export function AdminCmsView({
               <Gamepad2 className="w-6 h-6" />
             </motion.div>
             <div>
-              <span className="font-headline text-title-md block leading-tight">دنیای بازی CMS</span>
-              <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
-                v2.4 ADMIN
+              <span className="font-headline text-title-md block leading-tight">مدیریت دنیای بازی</span>
+              <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+                ویرایشگر کیارش
               </span>
             </div>
           </div>
@@ -1579,251 +1553,23 @@ export function AdminCmsView({
               </motion.section>
             )}
 
-            {/* TAB 2B: MEDIA LIBRARY */}
-            {activeTab === 'media' && (
-              <MediaLibraryTab
-                mediaItems={data.mediaItems || []}
+            {/* TAB 2: KIARASH UNIFIED EDITOR */}
+            {activeTab === 'kiarash' && (
+              <KiarashEditorTab
+                data={data}
+                onUpdateSiteChrome={onUpdateSiteChrome}
+                onUpdateMascotHero={onUpdateMascotHero}
+                onUpdateThemeSeo={onUpdateThemeSeo}
+                onUpdateArticle={onUpdateArticle}
+                onUpdateGame={onUpdateGame}
+                onUpdateTrailer={onUpdateTrailer}
+                onUpdatePick={onUpdatePick}
                 onAddMedia={onAddMedia}
                 onDeleteMedia={onDeleteMedia}
+                onResetDefaults={onResetDefaults}
+                onBackToSite={onBackToSite}
                 onNotify={showToast}
               />
-            )}
-
-            {/* TAB 2C: WORDPRESS FULL-SITE CUSTOMIZER */}
-            {activeTab === 'customize' && (
-              <SiteCustomizerTab
-                siteChrome={data.siteChrome}
-                onSave={onUpdateSiteChrome}
-                onNotify={(msg) => showToast(msg)}
-              />
-            )}
-
-            {/* TAB 3: MASCOT & HERO */}
-            {activeTab === 'mascot' && (
-              <motion.section
-                key="tab-mascot"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl"
-              >
-                <div className="lg:col-span-7 p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-                  <h2 className="font-headline text-title-lg">تنظیمات کاراکتر سه‌بعدی و بخش هیرو</h2>
-                  <label className="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-                    <span className="font-body text-body-md">انیمیشن شناور مداوم (Floating Idle)</span>
-                    <input
-                      type="checkbox"
-                      checked={mascotDraft.floatingIdle}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, floatingIdle: e.target.checked }))
-                      }
-                      className="w-4 h-4 rounded accent-light-primary dark:accent-dark-primary cursor-pointer"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-                    <span className="font-body text-body-md">واکنش به حرکت ماوس (Mouse Parallax)</span>
-                    <input
-                      type="checkbox"
-                      checked={mascotDraft.mouseParallax}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, mouseParallax: e.target.checked }))
-                      }
-                      className="w-4 h-4 rounded accent-light-primary dark:accent-dark-primary cursor-pointer"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-                    <span className="font-body text-body-md">تغییر نورپردازی کاراکتر با تغییر تم</span>
-                    <input
-                      type="checkbox"
-                      checked={mascotDraft.themeLighting}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, themeLighting: e.target.checked }))
-                      }
-                      className="w-4 h-4 rounded accent-light-primary dark:accent-dark-primary cursor-pointer"
-                    />
-                  </label>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">پیش‌نمایش حالت انیمیشن</label>
-                    <div className="flex flex-wrap gap-2">
-                      {(
-                        [
-                          { key: 'float', label: 'شناور آرام' },
-                          { key: 'energy', label: 'پالس انرژی' },
-                          { key: 'orbit', label: 'چرخشی سه‌بعدی' },
-                          { key: 'bounce', label: 'جهش تعاملی' },
-                        ] as { key: MascotMotionMode; label: string }[]
-                      ).map((m) => (
-                        <button
-                          key={m.key}
-                          type="button"
-                          onClick={() => setPreviewMode(m.key)}
-                          className={`px-3 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
-                            previewMode === m.key
-                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                              : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">تیتر اصلی بخش هیرو</label>
-                    <input
-                      type="text"
-                      value={mascotDraft.heroHeadline}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, heroHeadline: e.target.value }))
-                      }
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">توضیح زیرتیتر هیرو</label>
-                    <textarea
-                      rows={2}
-                      value={mascotDraft.heroDescription}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, heroDescription: e.target.value }))
-                      }
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">متن خبر ویژه در هیرو</label>
-                    <input
-                      type="text"
-                      value={mascotDraft.breakingNews}
-                      onChange={(e) =>
-                        setMascotDraft((d) => ({ ...d, breakingNews: e.target.value }))
-                      }
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <button
-                      type="button"
-                      onClick={handleSaveMascot}
-                      className="btn-sheen px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
-                    >
-                      ذخیره تغییرات در پایگاه داده
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onBackToSite}
-                      className="px-gutter-md py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer"
-                    >
-                      مشاهده در صفحه اصلی
-                    </button>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-5 p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center justify-center gap-gutter-md overflow-hidden">
-                  <MascotStage
-                    floatingIdle={mascotDraft.floatingIdle}
-                    mouseParallax={mascotDraft.mouseParallax}
-                    themeLighting={mascotDraft.themeLighting}
-                    auraTone={mascotDraft.auraTone}
-                    motionMode={previewMode}
-                    size="preview"
-                  />
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    پیش‌نمایش زنده کاراکتر صفحه اصلی (کلیک کنید!)
-                  </span>
-                </div>
-              </motion.section>
-            )}
-
-            {/* TAB 4: THEME & SEO */}
-            {activeTab === 'theme' && (
-              <motion.section
-                key="tab-theme"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg"
-              >
-                <h2 className="font-headline text-title-lg">تنظیمات تم دوگانه، فونت و سئو</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">تم پیش‌فرض بازدیدکننده جدید</label>
-                    <select
-                      value={seoDraft.defaultTheme}
-                      onChange={(e) =>
-                        setSeoDraft((d) => ({
-                          ...d,
-                          defaultTheme: e.target.value as DefaultThemePreference,
-                        }))
-                      }
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    >
-                      <option value="os">تشخیص خودکار سیستم‌عامل (OS Preference)</option>
-                      <option value="dark">حالت تاریک سینمایی (Dark Mode)</option>
-                      <option value="light">حالت روشن تحریریه (Light Mode)</option>
-                    </select>
-                  </div>
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label className="font-label text-label-sm">فونت اصلی فارسی</label>
-                    <select
-                      value={seoDraft.fontFamily}
-                      onChange={(e) => setSeoDraft((d) => ({ ...d, fontFamily: e.target.value }))}
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    >
-                      <option>Vazirmatn (وزیرمتن - پیش‌فرض)</option>
-                    </select>
-                  </div>
-                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
-                    <label className="font-label text-label-sm">عنوان سئو (Meta Title)</label>
-                    <input
-                      type="text"
-                      value={seoDraft.seoTitle}
-                      onChange={(e) => setSeoDraft((d) => ({ ...d, seoTitle: e.target.value }))}
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
-                    <label className="font-label text-label-sm">توضیحات سئو (Meta Description)</label>
-                    <textarea
-                      rows={3}
-                      value={seoDraft.seoDescription}
-                      onChange={(e) => setSeoDraft((d) => ({ ...d, seoDescription: e.target.value }))}
-                      className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
-                  <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    اعضای ثبت‌شده در خبرنامه: <span className="font-mono text-light-primary dark:text-dark-primary tabular-nums">{data.subscribers.length}</span> نفر
-                  </div>
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onResetDefaults();
-                        showToast('داده‌ها به حالت پیش‌فرض بازگردانی شد.');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-gutter-md py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer hover:border-light-error dark:hover:border-dark-error"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>بازنشانی پیش‌فرض‌ها</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveSeo}
-                      className="btn-sheen px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
-                    >
-                      ذخیره تنظیمات
-                    </button>
-                  </div>
-                </div>
-              </motion.section>
             )}
 
             {/* TAB 5: SECURITY / USERNAME & PASSWORD */}
@@ -1840,7 +1586,7 @@ export function AdminCmsView({
                   <div>
                     <h2 className="font-headline text-title-lg">تغییر نام کاربری و رمز عبور پنل</h2>
                     <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                      رمز عبور به‌صورت رمزنگاری‌شده (SHA-256) ذخیره می‌شود و از این پس برای ورود به پنل استفاده خواهد شد.
+                      رمز عبور به‌صورت رمزنگاری‌شده ذخیره می‌شود و از این پس برای ورود به پنل استفاده خواهد شد.
                     </p>
                   </div>
                   <ShieldCheck className="w-8 h-8 text-light-primary dark:text-dark-primary shrink-0" />
@@ -2085,7 +1831,7 @@ export function AdminCmsView({
                   dir="ltr"
                   value={formVideoUrl}
                   onChange={(e) => setFormVideoUrl(e.target.value)}
-                  placeholder="/uploads/... یا لینک MP4 / YouTube / Aparat"
+                  placeholder="نشانی مستقیم ویدیو، آپارات یا یوتیوب"
                   className="px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[13px] text-left"
                 />
                 {formVideoUrl && (
@@ -2241,7 +1987,7 @@ export function AdminCmsView({
                   type="text"
                   value={gPlatforms}
                   onChange={(e) => setGPlatforms(e.target.value)}
-                  placeholder="پلتفرم‌ها (مثال: PS5 • Xbox • Steam)"
+                  placeholder="پلتفرم‌ها (مثال: پلی‌استیشن ۵ • ایکس‌باکس • استیم)"
                   className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md"
                 />
                 <input
@@ -2400,7 +2146,7 @@ export function AdminCmsView({
                   type="text"
                   value={trTag}
                   onChange={(e) => setTrTag(e.target.value)}
-                  placeholder="برچسب (مثال: 4K HDR)"
+                  placeholder="برچسب (مثال: کیفیت بالا)"
                   className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md"
                 />
               </div>
@@ -2431,7 +2177,7 @@ export function AdminCmsView({
                   dir="ltr"
                   value={trVideoUrl}
                   onChange={(e) => setTrVideoUrl(e.target.value)}
-                  placeholder="/uploads/... یا لینک MP4 / YouTube / Aparat"
+                  placeholder="نشانی مستقیم ویدیو، آپارات یا یوتیوب"
                   className="flex-1 min-w-0 px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
                 />
                 <button
@@ -2602,7 +2348,7 @@ export function AdminCmsView({
         )}
       </AnimatePresence>
 
-      {/* Shared WordPress-Style Media Picker Modal */}
+      {/* Shared Media Picker Modal */}
       <MediaPickerModal
         open={pickerState.open}
         acceptType={pickerState.acceptType}

@@ -22,6 +22,7 @@ import {
 } from './data/initialData';
 import { clearSession, getSavedSession, saveSession } from './utils/auth';
 import { auth } from './lib/firebase';
+import { applyPersianFontToDocument } from './lib/fonts';
 import {
   deleteHostedMedia,
   deleteMediaBlob,
@@ -97,6 +98,10 @@ function loadInitialData(): AppDataState {
       themeSeo: {
         ...INITIAL_APP_STATE.themeSeo,
         ...(parsed.themeSeo || {}),
+        seoTitle:
+          parsed.themeSeo?.seoTitle && /GAMING WORLD/i.test(parsed.themeSeo.seoTitle)
+            ? INITIAL_APP_STATE.themeSeo.seoTitle
+            : parsed.themeSeo?.seoTitle || INITIAL_APP_STATE.themeSeo.seoTitle,
       },
       adminAuth: {
         ...INITIAL_APP_STATE.adminAuth,
@@ -113,6 +118,32 @@ function loadInitialData(): AppDataState {
       siteChrome: {
         ...INITIAL_APP_STATE.siteChrome,
         ...(parsed.siteChrome || {}),
+        brandSubtitle:
+          !parsed.siteChrome?.brandSubtitle ||
+          parsed.siteChrome.brandSubtitle.trim().toUpperCase() === 'GAMING WORLD'
+            ? INITIAL_APP_STATE.siteChrome.brandSubtitle
+            : parsed.siteChrome.brandSubtitle,
+        issueCode:
+          !parsed.siteChrome?.issueCode ||
+          /ISSUE #/i.test(parsed.siteChrome.issueCode)
+            ? INITIAL_APP_STATE.siteChrome.issueCode
+            : parsed.siteChrome.issueCode,
+        heroPrimaryHref:
+          parsed.siteChrome?.heroPrimaryHref || INITIAL_APP_STATE.siteChrome.heroPrimaryHref,
+        heroSecondaryHref:
+          parsed.siteChrome?.heroSecondaryHref || INITIAL_APP_STATE.siteChrome.heroSecondaryHref,
+        navLinks:
+          Array.isArray(parsed.siteChrome?.navLinks) && parsed.siteChrome.navLinks.length > 0
+            ? parsed.siteChrome.navLinks
+            : INITIAL_APP_STATE.siteChrome.navLinks,
+        footerLinks:
+          Array.isArray(parsed.siteChrome?.footerLinks) && parsed.siteChrome.footerLinks.length > 0
+            ? parsed.siteChrome.footerLinks
+            : INITIAL_APP_STATE.siteChrome.footerLinks,
+        quickLinks:
+          Array.isArray(parsed.siteChrome?.quickLinks) && parsed.siteChrome.quickLinks.length > 0
+            ? parsed.siteChrome.quickLinks
+            : INITIAL_APP_STATE.siteChrome.quickLinks,
       },
       mediaItems: Array.isArray(parsed.mediaItems) ? parsed.mediaItems : [],
       articles: Array.isArray(parsed.articles) ? parsed.articles : INITIAL_APP_STATE.articles,
@@ -274,6 +305,11 @@ export default function App() {
       // ignore storage errors
     }
   }, [isDark]);
+
+  // Apply active Persian font globally across the entire site and admin panel
+  useEffect(() => {
+    applyPersianFontToDocument(data.themeSeo.fontFamily);
+  }, [data.themeSeo.fontFamily]);
 
   // Persist app state cache to localStorage
   useEffect(() => {

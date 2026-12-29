@@ -151,7 +151,7 @@ export function MediaLibraryTab({
             : `${localOk} فایل در حافظه مرورگر ذخیره شد. برای آپلود دائمی روی هاست با حساب گوگل مدیر وارد شوید.`,
         );
       } else if (arr.length > 0 && hostOk === 0 && localOk === 0) {
-        onNotify('فرمت فایل پشتیبانی نمی‌شود. تصویر (JPG/PNG/WebP) یا ویدیو (MP4/WebM/MOV) انتخاب کنید.', 'err');
+        onNotify('فرمت فایل پشتیبانی نمی‌شود. یک تصویر یا ویدیوی استاندارد انتخاب کنید.', 'err');
       }
     } catch {
       onNotify('آپلود یا ذخیره فایل با خطا مواجه شد. اتصال و فضای مرورگر را بررسی کنید.', 'err');
@@ -273,10 +273,10 @@ export function MediaLibraryTab({
         </div>
         <div>
           <h2 className="font-headline text-title-lg">
-            {hasGoogleAdmin ? 'آپلود مستقیم روی هاست سایت' : 'کتابخانه رسانه (مشابه وردپرس)'}
+            {hasGoogleAdmin ? 'آپلود مستقیم روی هاست سایت' : 'کتابخانه رسانه و آپلود فایل'}
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-            تصاویر (تا ۱۲ مگابایت) و ویدیوهای MP4 / WebM / MOV (تا ۱۲۰ مگابایت) را بکشید و رها کنید یا از دستگاه انتخاب کنید.
+            تصاویر (تا ۱۲ مگابایت) و ویدیوها (تا ۱۲۰ مگابایت) را بکشید و رها کنید یا از دستگاه انتخاب کنید.
           </p>
         </div>
 
@@ -327,7 +327,7 @@ export function MediaLibraryTab({
       <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
         <h3 className="font-headline text-title-md flex items-center gap-2">
           <Link2 className="w-4 h-4 text-light-primary dark:text-dark-primary" />
-          <span>افزودن از طریق لینک مستقیم (MP4، آپارات، یوتیوب یا تصویر)</span>
+          <span>افزودن از طریق نشانی مستقیم ویدیو یا تصویر</span>
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <select
@@ -350,8 +350,8 @@ export function MediaLibraryTab({
             dir="ltr"
             value={extUrl}
             onChange={(e) => setExtUrl(e.target.value)}
-            placeholder="https://... (MP4, YouTube, Aparat, JPG)"
-            className="md:col-span-5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
+            placeholder="https://..."
+            className="md:col-span-5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-left"
           />
           <button
             type="button"
@@ -453,7 +453,7 @@ export function MediaLibraryTab({
                   </span>
                   <div className="flex items-center justify-between text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <span>{item.createdAt}</span>
-                    <span>{item.sizeBytes ? formatBytes(item.sizeBytes) : item.source === 'url' ? 'URL' : ''}</span>
+                    <span>{item.sizeBytes ? formatBytes(item.sizeBytes) : item.source === 'url' ? 'لینک' : ''}</span>
                   </div>
                   <div className="flex items-center gap-1.5 pt-1">
                     <button

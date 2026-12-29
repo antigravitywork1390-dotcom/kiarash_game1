@@ -25,7 +25,9 @@ import {
   getGameUrl,
   getPickUrl,
   getTrailerUrl,
+  isExternalHref,
   navigateTo,
+  sanitizeSiteHref,
 } from '../lib/routing';
 import { ResilientImage } from './ResilientImage';
 import { MascotStage, type MascotMotionMode } from './MascotStage';
@@ -61,18 +63,20 @@ const MOTION_PRESETS: { key: MascotMotionMode; label: string }[] = [
 ];
 
 const MARQUEE_ITEMS = [
-  'Elden Ring — امتیاز ۹.۶',
-  'God of War Ragnarök — PS5 & Steam',
-  'Forza Horizon 5 — Xbox, Steam & PS5',
-  'Cyberpunk 2077 — نسل نهم',
-  'Ghost of Tsushima — PS5 & Steam',
-  'DOOM: The Dark Ages — اکشن مورد انتظار',
-  'Hollow Knight — مستقل برتر',
-  'Hades II — ویژه استیم',
-  'Starfield — Xbox & Steam',
+  'الدن رینگ — امتیاز ۹.۶',
+  'خدای جنگ رگناروک — پلی‌استیشن و رایانه',
+  'فورزا هورایزن ۵ — ایکس‌باکس، استیم و پلی‌استیشن',
+  'سایبرپانک ۲۰۷۷ — نسخه نسل نهم',
+  'شبح سوشیما — پلی‌استیشن و رایانه',
+  'دووم: اعصار تاریک — اکشن مورد انتظار',
+  'هالو نایت — مستقل برتر',
+  'هیدیس ۲ — ویژه رایانه',
+  'استارفیلد — ایکس‌باکس و استیم',
 ];
 
-function go(e: React.MouseEvent<HTMLAnchorElement>, path: string) {
+function go(e: React.MouseEvent<HTMLAnchorElement>, rawPath: string) {
+  const path = sanitizeSiteHref(rawPath);
+  if (isExternalHref(path)) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
   navigateTo(path);
@@ -232,8 +236,10 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
             >
               <MagneticWrap strength={0.22} className="w-full sm:w-auto">
                 <a
-                  href="/games"
-                  onClick={(e) => go(e, '/games')}
+                  href={sanitizeSiteHref(chrome.heroPrimaryHref || '/games')}
+                  target={isExternalHref(sanitizeSiteHref(chrome.heroPrimaryHref || '/games')) ? '_blank' : undefined}
+                  rel={isExternalHref(sanitizeSiteHref(chrome.heroPrimaryHref || '/games')) ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => go(e, chrome.heroPrimaryHref || '/games')}
                   className="btn-sheen w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg whitespace-nowrap shadow-md hover:shadow-lg transition-shadow"
                 >
                   <span>{chrome.heroPrimaryCta}</span>
@@ -242,9 +248,26 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
               </MagneticWrap>
               <MagneticWrap strength={0.18} className="w-full sm:w-auto">
                 <a
-                  href={data.trailers[0] ? getTrailerUrl(data.trailers[0]) : '/trailers'}
+                  href={sanitizeSiteHref(
+                    chrome.heroSecondaryHref ||
+                      (data.trailers[0] ? getTrailerUrl(data.trailers[0]) : '/trailers'),
+                  )}
+                  target={
+                    isExternalHref(sanitizeSiteHref(chrome.heroSecondaryHref || '/trailers'))
+                      ? '_blank'
+                      : undefined
+                  }
+                  rel={
+                    isExternalHref(sanitizeSiteHref(chrome.heroSecondaryHref || '/trailers'))
+                      ? 'noopener noreferrer'
+                      : undefined
+                  }
                   onClick={(e) =>
-                    go(e, data.trailers[0] ? getTrailerUrl(data.trailers[0]) : '/trailers')
+                    go(
+                      e,
+                      chrome.heroSecondaryHref ||
+                        (data.trailers[0] ? getTrailerUrl(data.trailers[0]) : '/trailers'),
+                    )
                   }
                   className="btn-sheen w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-xl bg-light-surface-container-high/95 dark:bg-dark-surface-container-high/95 text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary/60 dark:hover:border-dark-primary/60 shadow-sm hover:shadow-md transition-all whitespace-nowrap"
                 >
@@ -333,7 +356,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       {/* SECTION 02: LATEST NEWS */}
       <section id="news" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
         <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl">
-          <AnimatedSectionHeading kicker="02 // EDITORIAL NEWS" title={chrome.newsHeading} />
+          <AnimatedSectionHeading kicker="۰۲ • تازه‌ترین اخبار و گزارش‌ها" title={chrome.newsHeading} />
           <a
             href="/articles"
             onClick={(e) => go(e, '/articles')}
@@ -502,7 +525,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-gutter-lg">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-gutter-xl">
-            <AnimatedSectionHeading kicker="03 // FEATURED GAMES" title={chrome.featuredHeading} />
+            <AnimatedSectionHeading kicker="۰۳ • بازی‌های برگزیده" title={chrome.featuredHeading} />
             <a
               href="/games"
               onClick={(e) => go(e, '/games')}
@@ -532,7 +555,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                           className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-112"
                         />
                         <div className="absolute top-3 left-3 sm:top-gutter-md sm:left-gutter-md z-10 px-gutter-sm py-1 rounded bg-light-surface/95 dark:bg-dark-surface/90 font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums shadow-sm">
-                          {game.score.toFixed(1)} / 10
+                          {game.score.toFixed(1)} از ۱۰
                         </div>
                       </div>
                     </a>
@@ -572,7 +595,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       <section id="explorer" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
         <div className="flex flex-col gap-gutter-lg mb-gutter-xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <AnimatedSectionHeading kicker="04 // GAME DISCOVERY" title={chrome.explorerHeading} />
+            <AnimatedSectionHeading kicker="۰۴ • کاوش و جستجوی بازی" title={chrome.explorerHeading} />
             <a
               href="/games"
               onClick={(e) => go(e, '/games')}
@@ -617,9 +640,9 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                   className="md:col-span-3 w-full min-h-[44px] py-2.5 px-gutter-md rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md"
                 >
                   <option value="all">همه پلتفرم‌ها</option>
-                  <option value="PS5">PlayStation (PS5)</option>
-                  <option value="Xbox">Xbox Series X|S</option>
-                  <option value="Steam">Steam (PC)</option>
+                  <option value="PS5">پلی‌استیشن ۵</option>
+                  <option value="Xbox">ایکس‌باکس</option>
+                  <option value="Steam">استیم و رایانه</option>
                 </select>
                 <select
                   value={sortBy}
@@ -779,7 +802,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-gutter-lg">
           <AnimatedSectionHeading
-            kicker="06 // CINEMATIC REVIEWS"
+            kicker="۰۶ • نقد و بررسی سینمایی"
             title={chrome.reviewsHeading}
             className="mb-gutter-xl"
           />
@@ -861,7 +884,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       {/* SECTION 07: TRAILERS */}
       <section id="trailers" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-gutter-xl">
-          <AnimatedSectionHeading kicker="07 // TRAILERS GALLERY" title={chrome.trailersHeading} />
+          <AnimatedSectionHeading kicker="۰۷ • گالری تریلرها" title={chrome.trailersHeading} />
           <a
             href="/trailers"
             onClick={(e) => go(e, '/trailers')}
@@ -919,8 +942,8 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <Reveal direction="right" className="lg:col-span-6 flex flex-col gap-gutter-md">
-            <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary">
-              08 // SIGNATURE 3D MASCOT
+            <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+              ۰۸ • کاراکتر اختصاصی سه‌بعدی
             </span>
             <h2 className="font-display text-display-lg-mobile md:text-display-lg">
               {chrome.mascotHeading}
@@ -996,7 +1019,7 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
       {/* SECTION 09: EDITOR'S CHOICE */}
       <section id="editors-choice" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-gutter-xl">
-          <AnimatedSectionHeading kicker="09 // EDITOR'S CHOICE" title={chrome.editorsHeading} />
+          <AnimatedSectionHeading kicker="۰۹ • انتخاب سردبیر" title={chrome.editorsHeading} />
           <a
             href="/editors-choice"
             onClick={(e) => go(e, '/editors-choice')}

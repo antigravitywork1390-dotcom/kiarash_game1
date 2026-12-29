@@ -78,11 +78,11 @@ export function AdminLoginView({
         onSuccess(true);
       } else {
         await auth.signOut();
-        setError('این حساب Google دسترسی مدیریت محتوا ندارد.');
+        setError('این حساب گوگل دسترسی مدیریت محتوا ندارد.');
         setShakeKey((k) => k + 1);
       }
     } catch {
-      setError('ورود با حساب Google انجام نشد. دوباره تلاش کنید.');
+      setError('ورود با حساب گوگل انجام نشد. دوباره تلاش کنید.');
       setShakeKey((k) => k + 1);
     } finally {
       setGoogleLoading(false);
@@ -150,8 +150,8 @@ export function AdminLoginView({
                 <h1 className="font-headline text-headline-md leading-tight">
                   ورود به پنل مدیریت
                 </h1>
-                <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
-                  GAMING WORLD CMS
+                <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+                  مدیریت دنیای بازی
                 </span>
               </div>
             </div>
@@ -170,7 +170,7 @@ export function AdminLoginView({
               className="min-h-[46px] w-full py-2.5 px-4 rounded-xl bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-light-on-surface dark:text-dark-on-surface font-label text-label-lg flex items-center justify-center gap-2.5 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
             >
               <LogIn className="w-4 h-4 text-light-primary dark:text-dark-primary" />
-              <span>{googleLoading ? 'در حال اتصال...' : 'ورود با حساب Google'}</span>
+              <span>{googleLoading ? 'در حال اتصال...' : 'ورود با حساب گوگل'}</span>
             </motion.button>
 
             <div className="flex items-center gap-3 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
@@ -287,9 +287,9 @@ export function AdminLoginView({
                     پر کردن خودکار
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" dir="ltr">
-                  <span>user: {DEFAULT_ADMIN_USERNAME}</span>
-                  <span>pass: {DEFAULT_ADMIN_PASSWORD}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span>نام کاربری: <strong dir="ltr">{DEFAULT_ADMIN_USERNAME}</strong></span>
+                  <span>رمز عبور: <strong dir="ltr">{DEFAULT_ADMIN_PASSWORD}</strong></span>
                 </div>
                 <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   پس از ورود، از تب «امنیت و رمز ورود» می‌توانید نام کاربری و رمز را تغییر دهید.

@@ -99,13 +99,13 @@
   --spacing-section: 64px;
   --spacing-page-margin: 32px;
 
-  /* Typography */
-  --font-display: "Vazirmatn", sans-serif;
-  --font-headline: "Vazirmatn", sans-serif;
-  --font-title: "Vazirmatn", sans-serif;
-  --font-body: "Vazirmatn", sans-serif;
-  --font-label: "Vazirmatn", sans-serif;
-  --font-mono: "Source Code Pro", monospace;
+  /* Typography — bound dynamically to --gw-font-active */
+  --font-display: var(--gw-font-active, "Vazirmatn", sans-serif);
+  --font-headline: var(--gw-font-active, "Vazirmatn", sans-serif);
+  --font-title: var(--gw-font-active, "Vazirmatn", sans-serif);
+  --font-body: var(--gw-font-active, "Vazirmatn", sans-serif);
+  --font-label: var(--gw-font-active, "Vazirmatn", sans-serif);
+  --font-mono: var(--gw-font-active, "Vazirmatn", sans-serif);
 
   /* Type Scale */
   --text-display-xl: 64px;
@@ -178,15 +178,27 @@
   --ease-surface-enter: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root {
+  --gw-font-active: "Vazirmatn", system-ui, -apple-system, sans-serif;
+}
+
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  font-family: var(--gw-font-active);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--gw-font-active);
 }
 
 body {
-  font-family: "Vazirmatn", sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   background-color: var(--color-light-surface);
@@ -572,3 +584,14 @@ svg {
 .dark ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--color-dark-outline) 45%, transparent);
 }
+
+/* Font gallery live previews inside ویرایشگر کیارش */
+[data-font-preview="vazirmatn"] { font-family: "Vazirmatn", system-ui, sans-serif; }
+[data-font-preview="ibm-plex-sans-arabic"] { font-family: "IBM Plex Sans Arabic", "Vazirmatn", sans-serif; }
+[data-font-preview="readex-pro"] { font-family: "Readex Pro", "Vazirmatn", sans-serif; }
+[data-font-preview="cairo"] { font-family: "Cairo", "Vazirmatn", sans-serif; }
+[data-font-preview="noto-sans-arabic"] { font-family: "Noto Sans Arabic", "Vazirmatn", sans-serif; }
+[data-font-preview="noto-naskh-arabic"] { font-family: "Noto Naskh Arabic", "Vazirmatn", serif; }
+[data-font-preview="markazi-text"] { font-family: "Markazi Text", "Vazirmatn", serif; }
+[data-font-preview="lalezar"] { font-family: "Lalezar", "Vazirmatn", sans-serif; }
+

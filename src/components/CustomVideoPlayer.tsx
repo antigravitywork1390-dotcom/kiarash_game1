@@ -215,7 +215,7 @@ export function CustomVideoPlayer({
               <div className="absolute inset-0 bg-gradient-to-t from-[#070910]/85 via-[#070910]/30 to-transparent" />
               <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#070910]/80 backdrop-blur-md border border-white/15 flex items-center gap-2 font-mono text-[11px] text-dark-primary">
                 <Film className="w-3.5 h-3.5" />
-                <span>{parsed.kind === 'youtube' ? 'YOUTUBE HD' : 'APARAT HD'}</span>
+                <span>{parsed.kind === 'youtube' ? 'یوتیوب باکیفیت' : 'آپارات باکیفیت'}</span>
               </div>
               <motion.span
                 whileHover={{ scale: 1.12 }}
@@ -305,7 +305,7 @@ export function CustomVideoPlayer({
             {/* Top brand + live equalizer pill */}
             <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-between gap-2 z-10">
               <div className="px-3 py-1.5 rounded-full bg-[#070910]/75 backdrop-blur-md border border-white/15 flex items-center gap-2 font-mono text-[11px] text-dark-primary">
-                <span>{tag || 'GAMING WORLD PLAYER'}</span>
+                <span>{tag || 'پخش‌کننده دنیای بازی'}</span>
                 {isPlaying && !isMuted && (
                   <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
                     {[0.5, 0.72, 0.45, 0.8].map((dur, idx) => (
@@ -430,25 +430,25 @@ export function CustomVideoPlayer({
                 <button
                   type="button"
                   onClick={() => setShowSpeedMenu((s) => !s)}
-                  className="h-8 px-2 rounded-lg hover:bg-white/10 font-mono text-[11px] cursor-pointer transition-colors"
+                  className="h-8 px-2 rounded-lg hover:bg-white/10 text-[11px] cursor-pointer transition-colors"
                   title="سرعت پخش"
                 >
-                  {speed}x
+                  {speed}×
                 </button>
                 {showSpeedMenu && (
-                  <div className="absolute bottom-10 right-0 z-30 p-1 rounded-xl bg-[#111624] border border-white/15 shadow-2xl flex flex-col gap-0.5 min-w-[68px]">
+                  <div className="absolute bottom-10 right-0 z-30 p-1 rounded-xl bg-[#111624] border border-white/15 shadow-2xl flex flex-col gap-0.5 min-w-[74px]">
                     {SPEEDS.map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => changeSpeed(s)}
-                        className={`px-2.5 py-1 rounded-lg font-mono text-xs text-center cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg text-xs text-center cursor-pointer transition-colors ${
                           speed === s
                             ? 'bg-dark-primary text-dark-on-primary font-bold'
                             : 'text-slate-200 hover:bg-white/10'
                         }`}
                       >
-                        {s}x
+                        {s} برابر
                       </button>
                     ))}
                   </div>
@@ -519,7 +519,7 @@ export function CustomVideoPlayer({
         </button>
 
         <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#070910]/85 border border-white/15 flex items-center gap-2 font-mono text-[11px] text-dark-primary">
-          <span>{tag || 'PREVIEW MODE'}</span>
+          <span>{tag || 'پیش‌نمایش'}</span>
           {previewPlaying && !isMuted && (
             <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
               {[0.55, 0.72, 0.48, 0.8].map((dur, idx) => (

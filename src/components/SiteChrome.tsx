@@ -18,7 +18,13 @@ import {
   Share2,
 } from 'lucide-react';
 import { IMAGES, INITIAL_APP_STATE, type AppDataState } from '../data/initialData';
-import { navigateTo, type AppRoute } from '../lib/routing';
+import {
+  isExternalHref,
+  isNavHrefActive,
+  navigateTo,
+  sanitizeSiteHref,
+  type AppRoute,
+} from '../lib/routing';
 import { ResilientImage } from './ResilientImage';
 import { ScrollProgressBar } from './MotionPrimitives';
 
@@ -31,16 +37,6 @@ interface SiteLayoutProps {
   onSubscribe: (email: string) => boolean;
   children: ReactNode;
 }
-
-const NAV_LINKS: { href: string; label: string; match: AppRoute['name'][] }[] = [
-  { href: '/', label: 'صفحه اصلی', match: ['home'] },
-  { href: '/articles', label: 'مقالات', match: ['articles', 'article-detail'] },
-  { href: '/games', label: 'بازی‌ها', match: ['games', 'game-detail'] },
-  { href: '/reviews', label: 'نقد و بررسی', match: ['reviews'] },
-  { href: '/trailers', label: 'تریلرها', match: ['trailers', 'trailer-detail'] },
-  { href: '/editors-choice', label: 'انتخاب سردبیر', match: ['editors', 'editor-detail'] },
-  { href: '/mascot', label: 'کاراکتر سه‌بعدی', match: ['mascot'] },
-];
 
 export function SiteLayout({
   data,
@@ -86,9 +82,29 @@ export function SiteLayout({
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
   };
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+  const navLinks =
+    chrome.navLinks && chrome.navLinks.length > 0
+      ? chrome.navLinks
+      : INITIAL_APP_STATE.siteChrome.navLinks;
+  const footerLinks =
+    chrome.footerLinks && chrome.footerLinks.length > 0
+      ? chrome.footerLinks
+      : INITIAL_APP_STATE.siteChrome.footerLinks;
+  const quickLinks =
+    chrome.quickLinks && chrome.quickLinks.length > 0
+      ? chrome.quickLinks
+      : INITIAL_APP_STATE.siteChrome.quickLinks;
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, rawHref: string) => {
+    const href = sanitizeSiteHref(rawHref);
+    if (isExternalHref(href)) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
+    if (href.startsWith('#')) {
+      const target = document.querySelector(href);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
     navigateTo(href);
   };
 
@@ -153,7 +169,7 @@ export function SiteLayout({
               <span className="font-headline text-title-lg leading-tight whitespace-nowrap">
                 {chrome.brandName}
               </span>
-              <span className="font-mono text-[10px] leading-tight text-light-primary dark:text-dark-primary tracking-[0.14em] whitespace-nowrap">
+              <span className="font-label text-[10px] leading-tight text-light-primary dark:text-dark-primary whitespace-nowrap">
                 {chrome.brandSubtitle}
               </span>
             </div>
@@ -163,13 +179,17 @@ export function SiteLayout({
             className="hidden xl:flex items-center gap-1 p-1 rounded-full bg-light-surface-container-low/85 dark:bg-dark-surface-container-low/85 border border-light-outline-variant/75 dark:border-dark-outline-variant/75"
             aria-label="منوی اصلی"
           >
-            {NAV_LINKS.map((item) => {
-              const isActive = item.match.includes(route.name);
+            {navLinks.map((item) => {
+              const safeHref = sanitizeSiteHref(item.href);
+              const external = isExternalHref(safeHref);
+              const isActive = !external && isNavHrefActive(safeHref, route);
               return (
                 <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={(e) => handleLinkClick(e, item.href)}
+                  key={item.id}
+                  href={safeHref}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => handleLinkClick(e, safeHref)}
                   className={`relative px-3.5 py-2 rounded-full font-label text-label-sm transition-colors whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'text-light-primary dark:text-dark-primary font-bold'
@@ -255,13 +275,17 @@ export function SiteLayout({
               aria-label="منوی موبایل"
             >
               <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {NAV_LINKS.map((item) => {
-                  const isActive = item.match.includes(route.name);
+                {navLinks.map((item) => {
+                  const safeHref = sanitizeSiteHref(item.href);
+                  const external = isExternalHref(safeHref);
+                  const isActive = !external && isNavHrefActive(safeHref, route);
                   return (
                     <a
-                      key={item.href}
-                      href={item.href}
-                      onClick={(e) => handleLinkClick(e, item.href)}
+                      key={item.id}
+                      href={safeHref}
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noopener noreferrer' : undefined}
+                      onClick={(e) => handleLinkClick(e, safeHref)}
                       className={`px-3.5 py-2.5 rounded-xl font-label text-label-lg flex items-center justify-between transition-colors ${
                         isActive
                           ? 'bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
@@ -308,7 +332,7 @@ export function SiteLayout({
                 <span className="font-display text-headline-md block leading-tight">
                   {chrome.brandName}
                 </span>
-                <span className="font-mono text-[11px] tracking-[0.16em] text-light-primary dark:text-dark-primary block mt-0.5">
+                <span className="font-label text-[11px] text-light-primary dark:text-dark-primary block mt-0.5">
                   {chrome.brandSubtitle}
                 </span>
               </div>
@@ -355,46 +379,48 @@ export function SiteLayout({
 
           <div className="lg:col-span-2 flex flex-col gap-3">
             <h3 className="font-label text-label-lg mb-1">برگه‌های سایت</h3>
-            {[
-              { href: '/articles', label: 'آرشیو مقالات و اخبار' },
-              { href: '/games', label: 'کاتالوگ بازی‌ها' },
-              { href: '/reviews', label: 'نقد و بررسی تخصصی' },
-              { href: '/trailers', label: 'گالری تریلرها' },
-              { href: '/editors-choice', label: 'انتخاب سردبیر' },
-            ].map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
-                className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
-              >
-                {link.label}
-              </a>
-            ))}
+            {footerLinks.map((link) => {
+              const safeHref = sanitizeSiteHref(link.href);
+              const external = isExternalHref(safeHref);
+              return (
+                <a
+                  key={link.id}
+                  href={safeHref}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => handleLinkClick(e, safeHref)}
+                  className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </div>
 
           <div className="lg:col-span-2 flex flex-col gap-3">
             <h3 className="font-label text-label-lg mb-1">دسترسی سریع</h3>
-            <a
-              href="/"
-              onClick={(e) => handleLinkClick(e, '/')}
-              className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
-            >
-              صفحه اصلی
-            </a>
-            <a
-              href="/mascot"
-              onClick={(e) => handleLinkClick(e, '/mascot')}
-              className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
-            >
-              کاراکتر سه‌بعدی
-            </a>
+            {quickLinks.map((link) => {
+              const safeHref = sanitizeSiteHref(link.href);
+              const external = isExternalHref(safeHref);
+              return (
+                <a
+                  key={link.id}
+                  href={safeHref}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => handleLinkClick(e, safeHref)}
+                  className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
+                >
+                  {link.label}
+                </a>
+              );
+            })}
             <button
               type="button"
               onClick={onOpenCms}
               className="text-right font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all cursor-pointer w-fit"
             >
-              پنل مدیریت (CMS)
+              پنل مدیریت محتوا
             </button>
             <button
               type="button"
@@ -454,7 +480,7 @@ export function SiteLayout({
         <div className="max-w-7xl mx-auto px-4 sm:px-gutter-lg mt-12 pt-6 border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
           <span>{chrome.copyrightText}</span>
           <div className="flex items-center gap-4">
-            <span className="font-mono text-[11px] tracking-wider">GAMING WORLD • PERSIAN RTL</span>
+            <span className="font-label text-[11px]">مجله فارسی دنیای بازی</span>
             <button
               type="button"
               onClick={scrollToTop}

@@ -202,3 +202,49 @@ export function matchPickBySlug(picks: EditorialPick[], slug: string): Editorial
       encodePathSegment(getPickSlug(p)).toLowerCase() === decoded,
   );
 }
+
+/**
+ * Allows relative paths (/..., #...) and valid http(s) URLs; blocks dangerous schemes.
+ */
+export function sanitizeSiteHref(href?: string): string {
+  const raw = (href || '').trim();
+  if (!raw) return '/';
+  if (raw.startsWith('/') || raw.startsWith('#')) return raw;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // treat bare words as internal path
+    if (/^[a-z0-9\-_/\u0600-\u06ff]+$/i.test(raw)) {
+      return `/${raw.replace(/^\/+/, '')}`;
+    }
+  }
+  return '/';
+}
+
+export function isExternalHref(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
+export function isNavHrefActive(href: string, route: AppRoute): boolean {
+  const clean = sanitizeSiteHref(href).replace(/\/+$/, '') || '/';
+  if (clean === '/') return route.name === 'home';
+  if (clean === '/articles' || clean === '/news') {
+    return route.name === 'articles' || route.name === 'article-detail';
+  }
+  if (clean === '/games') {
+    return route.name === 'games' || route.name === 'game-detail';
+  }
+  if (clean === '/reviews') return route.name === 'reviews';
+  if (clean === '/trailers') {
+    return route.name === 'trailers' || route.name === 'trailer-detail';
+  }
+  if (clean === '/editors-choice' || clean === '/editors') {
+    return route.name === 'editors' || route.name === 'editor-detail';
+  }
+  if (clean === '/mascot') return route.name === 'mascot';
+  return false;
+}
+

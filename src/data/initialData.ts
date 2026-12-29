@@ -32,21 +32,21 @@ export const IMAGES = {
 } as const;
 
 export const IMAGE_OPTIONS = [
-  { label: 'Elden Ring (PS5 / Xbox / Steam)', url: IMAGES.gameCover1 },
-  { label: 'God of War Ragnarök (PS5 / Steam)', url: IMAGES.gameCover2 },
-  { label: 'Cyberpunk 2077 (PS5 / Xbox / Steam)', url: IMAGES.gameCover3 },
-  { label: 'Ghost of Tsushima (PS5 / Steam)', url: IMAGES.newsFeatured1 },
-  { label: 'Forza Horizon 5 (Xbox / Steam / PS5)', url: IMAGES.newsArticle2 },
-  { label: 'Starfield (Xbox / Steam)', url: IMAGES.starfield },
-  { label: 'Hollow Knight (Steam / PS5 / Xbox)', url: IMAGES.hollowKnight },
-  { label: 'Hades II (Steam)', url: IMAGES.hades2 },
-  { label: 'The Last of Us Part I (PS5 / Steam)', url: IMAGES.tlou1 },
-  { label: 'Red Dead Redemption 2 (PS5 / Xbox / Steam)', url: IMAGES.rdr2 },
-  { label: "Baldur's Gate 3 (PS5 / Xbox / Steam)", url: IMAGES.baldursGate3 },
-  { label: 'Black Myth: Wukong (PS5 / Steam)', url: IMAGES.blackMythWukong },
-  { label: "Marvel's Spider-Man 2 (PS5 / Steam)", url: IMAGES.spiderMan2 },
-  { label: 'DOOM: The Dark Ages (PS5 / Xbox / Steam)', url: IMAGES.upcomingShowcase },
-  { label: 'Metro Exodus (PS5 / Xbox / Steam)', url: IMAGES.reviewArtwork },
+  { label: 'الدن رینگ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.gameCover1 },
+  { label: 'خدای جنگ رگناروک (پلی‌استیشن، استیم)', url: IMAGES.gameCover2 },
+  { label: 'سایبرپانک ۲۰۷۷ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.gameCover3 },
+  { label: 'شبح سوشیما (پلی‌استیشن، استیم)', url: IMAGES.newsFeatured1 },
+  { label: 'فورزا هورایزن ۵ (ایکس‌باکس، استیم، پلی‌استیشن)', url: IMAGES.newsArticle2 },
+  { label: 'استارفیلد (ایکس‌باکس، استیم)', url: IMAGES.starfield },
+  { label: 'هالو نایت (استیم، پلی‌استیشن، ایکس‌باکس)', url: IMAGES.hollowKnight },
+  { label: 'هیدیس ۲ (استیم)', url: IMAGES.hades2 },
+  { label: 'آخرین ما بخش اول (پلی‌استیشن، استیم)', url: IMAGES.tlou1 },
+  { label: 'رد دد ریدمپشن ۲ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.rdr2 },
+  { label: 'بالدورز گیت ۳ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.baldursGate3 },
+  { label: 'افسانه سیاه: ووکونگ (پلی‌استیشن، استیم)', url: IMAGES.blackMythWukong },
+  { label: 'مرد عنکبوتی ۲ (پلی‌استیشن، استیم)', url: IMAGES.spiderMan2 },
+  { label: 'دووم: اعصار تاریک (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.upcomingShowcase },
+  { label: 'مترو اکسدس (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.reviewArtwork },
 ];
 
 export type ContentStatus = 'published' | 'draft';
@@ -183,6 +183,12 @@ export interface MediaItem {
   createdAt: string;
 }
 
+export interface SiteLinkItem {
+  id: string;
+  label: string;
+  href: string;
+}
+
 export interface SiteChromeSettings {
   brandName: string;
   brandSubtitle: string;
@@ -190,7 +196,12 @@ export interface SiteChromeSettings {
   issueBadgeLight: string;
   issueCode: string;
   heroPrimaryCta: string;
+  heroPrimaryHref: string;
   heroSecondaryCta: string;
+  heroSecondaryHref: string;
+  navLinks: SiteLinkItem[];
+  footerLinks: SiteLinkItem[];
+  quickLinks: SiteLinkItem[];
   marqueeItems: string[];
   newsHeading: string;
   featuredHeading: string;
@@ -314,7 +325,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'rpg',
       genreLabel: 'اکشن نقش‌آفرینی',
       platforms: ['PS5', 'Xbox', 'Steam'],
-      platformText: 'PS5 • Xbox • Steam',
+      platformText: 'پلی‌استیشن ۵ • ایکس‌باکس • استیم',
       score: 9.6,
       releaseOrder: 7,
       summary: 'شاهکار جهان‌باز FromSoftware با باس‌فایت‌های فراموش‌نشدنی و آزادی مطلق در اکتشاف سرزمین Lands Between.',
@@ -333,7 +344,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'rpg',
       genreLabel: 'اکشن ماجراجویی',
       platforms: ['PS5', 'Steam'],
-      platformText: 'PS5 • Steam',
+      platformText: 'پلی‌استیشن ۵ • استیم',
       score: 9.4,
       releaseOrder: 8,
       summary: 'ادامه حماسه کریتوس و آترئوس در نه قلمرو نورس با مبارزات سنگین، کارگردانی تک‌شات و روایتی عمیق.',
@@ -352,7 +363,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'scifi',
       genreLabel: 'علمی‌تخیلی نقش‌آفرینی',
       platforms: ['PS5', 'Xbox', 'Steam'],
-      platformText: 'PS5 • Xbox • Steam',
+      platformText: 'پلی‌استیشن ۵ • ایکس‌باکس • استیم',
       score: 9.2,
       releaseOrder: 6,
       summary: 'بازگشت شکوهمند در شهر نئونی Night City با گیم‌پلی بازطراحی‌شده، داستان نفس‌گیر و گرافیک نسل نهمی.',
@@ -371,7 +382,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'racing',
       genreLabel: 'مسابقه‌ای',
       platforms: ['Xbox', 'Steam', 'PS5'],
-      platformText: 'Xbox • Steam • PS5',
+      platformText: 'ایکس‌باکس • استیم • پلی‌استیشن ۵',
       score: 9.2,
       releaseOrder: 5,
       summary: 'رانندگی آزاد در طبیعت خیره‌کننده مکزیک با صدها خودروی واقعی و رویدادهای آنلاین بی‌پایان.',
@@ -390,7 +401,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'scifi',
       genreLabel: 'علمی‌تخیلی',
       platforms: ['Xbox', 'Steam'],
-      platformText: 'Xbox • Steam',
+      platformText: 'ایکس‌باکس • استیم',
       score: 8.6,
       releaseOrder: 4,
       summary: 'کاوش فضایی عظیم Bethesda با قابلیت ساخت سفینه شخصی و سفر میان صدها منظومه ناشناخته.',
@@ -409,7 +420,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'rpg',
       genreLabel: 'اکشن سامورایی',
       platforms: ['PS5', 'Steam'],
-      platformText: 'PS5 • Steam',
+      platformText: 'پلی‌استیشن ۵ • استیم',
       score: 9.3,
       releaseOrder: 9,
       summary: 'سفری شاعرانه به ژاپن فئودال با مبارزات دقیق کاتانا، عکاسی چشم‌نواز و اتمسفر بی‌رقیب.',
@@ -428,7 +439,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'indie',
       genreLabel: 'مستقل مترویدوانیا',
       platforms: ['Steam', 'PS5', 'Xbox'],
-      platformText: 'Steam • PS5 • Xbox',
+      platformText: 'استیم • پلی‌استیشن ۵ • ایکس‌باکس',
       score: 9.5,
       releaseOrder: 2,
       summary: 'ماجراجویی فراموش‌نشدنی در پادشاهی زیرزمینی هالونست با طراحی دستی و موسیقی متن مسحورکننده.',
@@ -447,7 +458,7 @@ export const INITIAL_APP_STATE: AppDataState = {
       genre: 'indie',
       genreLabel: 'مستقل روگ‌لایک',
       platforms: ['Steam'],
-      platformText: 'Steam',
+      platformText: 'استیم و رایانه',
       score: 9.3,
       releaseOrder: 10,
       summary: 'دنباله پرانرژی Supergiant Games با مبارزات جادویی، اساطیر یونانی و طراحی هنری بی‌نظیر در استیم.',
@@ -462,47 +473,47 @@ export const INITIAL_APP_STATE: AppDataState = {
   trailers: [
     {
       id: 'tr-1',
-      title: 'تریلر رسمی Elden Ring',
-      duration: '03:45',
+      title: 'تریلر رسمی الدن رینگ',
+      duration: '۰۳:۴۵',
       durationSeconds: 225,
-      tag: 'PS5 • XBOX • STEAM',
+      tag: 'پلی‌استیشن ۵ • ایکس‌باکس • استیم',
       summary:
-        'نمایشی حماسی از باس‌فایت‌ها، جادوهای باستانی و مناظر باشکوه سرزمین Lands Between در Elden Ring.',
+        'نمایشی حماسی از نبردهای پایانی، جادوهای باستانی و مناظر باشکوه سرزمین الدن رینگ.',
       image: IMAGES.gameCover1,
       chapters: [
-        { time: '00:00', label: 'معرفی Lands Between' },
-        { time: '01:05', label: 'نبرد با باس‌های کلیدی' },
-        { time: '02:20', label: 'سلاح‌ها و جادوهای جدید' },
+        { time: '۰۰:۰۰', label: 'معرفی دنیای بازی' },
+        { time: '۰۱:۰۵', label: 'نبرد با غول‌های کلیدی' },
+        { time: '۰۲:۲۰', label: 'سلاح‌ها و جادوهای جدید' },
       ],
     },
     {
       id: 'tr-2',
-      title: 'معرفی سینمایی DOOM: The Dark Ages',
-      duration: '02:18',
+      title: 'معرفی سینمایی دووم: عصر تاریکی',
+      duration: '۰۲:۱۸',
       durationSeconds: 138,
-      tag: 'OFFICIAL 4K',
+      tag: 'کیفیت بالا',
       summary:
-        'رونمایی رسمی از سپر اره‌ای، نبرد با غول‌های جهنمی و دنیای تاریک قرون‌وسطایی DOOM: The Dark Ages.',
+        'رونمایی رسمی از سپر اره‌ای، نبرد با هیولاهای جهنمی و دنیای تاریک قرون‌وسطایی بازی.',
       image: IMAGES.upcomingCapsule,
       chapters: [
-        { time: '00:00', label: 'آغاز نبرد تاریک' },
-        { time: '00:52', label: 'معرفی سپر اره‌ای' },
-        { time: '01:40', label: 'پلتفرم‌های PS5، Xbox و Steam' },
+        { time: '۰۰:۰۰', label: 'آغاز نبرد تاریک' },
+        { time: '۰۰:۵۲', label: 'معرفی سپر اره‌ای' },
+        { time: '۰۱:۴۰', label: 'نمایش پلتفرم‌ها' },
       ],
     },
     {
       id: 'tr-3',
-      title: 'نگاهی به بازسازی The Last of Us Part I',
-      duration: '04:12',
+      title: 'نگاهی به بازسازی آخرین بازمانده',
+      duration: '۰۴:۱۲',
       durationSeconds: 252,
-      tag: 'PS5 • STEAM',
+      tag: 'پلی‌استیشن ۵ • استیم',
       summary:
-        'مقایسه جزئیات چهره، نورپردازی و هوش مصنوعی همراهان در بازسازی تحسین‌شده Naughty Dog برای PS5 و Steam.',
+        'مقایسه جزئیات چهره، نورپردازی و هوش مصنوعی همراهان در بازسازی تحسین‌شده نسخه اول.',
       image: IMAGES.tlou1,
       chapters: [
-        { time: '00:00', label: 'تحول انیمیشن چهره' },
-        { time: '01:30', label: 'طراحی صدای سه‌بعدی' },
-        { time: '03:10', label: 'ویژگی‌های اختصاصی نسخه Steam' },
+        { time: '۰۰:۰۰', label: 'تحول انیمیشن چهره' },
+        { time: '۰۱:۳۰', label: 'طراحی صدای سه‌بعدی' },
+        { time: '۰۳:۱۰', label: 'ویژگی‌های نسخه رایانه' },
       ],
     },
   ],
@@ -576,34 +587,56 @@ export const INITIAL_APP_STATE: AppDataState = {
     auraTone: 'primary',
     heroHeadline: 'جهانِ بازی‌ها؛ فراتر از مرزهای واقعیت',
     heroDescription:
-      'مجله تعاملی دنیای بازی با پوشش تخصصی جدیدترین آثار PlayStation، Xbox و Steam، بررسی‌های عمیق، تریلرهای رسمی و همراهی کاراکتر سه‌بعدی اختصاصی شما.',
-    breakingNews: 'ویژه‌نامه اختصاصی: بررسی آثار برتر PlayStation 5، Xbox Series X و Steam با تصاویر رسمی',
+      'مجله تعاملی دنیای بازی با پوشش تخصصی جدیدترین آثار پلی‌استیشن، ایکس‌باکس و استیم، بررسی‌های عمیق، تریلرهای رسمی و همراهی کاراکتر سه‌بعدی اختصاصی شما.',
+    breakingNews: 'ویژه‌نامه اختصاصی: بررسی آثار برتر پلی‌استیشن ۵، ایکس‌باکس و استیم با تصاویر رسمی',
   },
   themeSeo: {
     defaultTheme: 'dark',
-    fontFamily: 'Vazirmatn (وزیرمتن - پیش‌فرض)',
-    seoTitle: 'دنیای بازی | GAMING WORLD — مجله بازی‌های PlayStation، Xbox و Steam',
+    fontFamily: 'vazirmatn',
+    seoTitle: 'دنیای بازی — مجله تخصصی بازی‌های ویدیویی',
     seoDescription:
-      'مجله تخصصی بازی‌های ویدیویی با پوشش اخبار، بررسی‌ها و تریلرهای رسمی بازی‌های PlayStation 5، Xbox و Steam.',
+      'مجله تخصصی بازی‌های ویدیویی با پوشش اخبار، بررسی‌ها و تریلرهای رسمی بازی‌های پلی‌استیشن، ایکس‌باکس و استیم.',
   },
   siteChrome: {
     brandName: 'دنیای بازی',
-    brandSubtitle: 'GAMING WORLD',
-    issueBadgeDark: 'نسخه تعاملی ۲۰۲۶',
-    issueBadgeLight: 'نسخه تحریریه روشن ۲۰۲۶',
-    issueCode: 'ISSUE #148 // PERSIAN EDITION',
+    brandSubtitle: 'مجله تخصصی بازی‌های ویدیویی',
+    issueBadgeDark: 'نسخه تعاملی ۱۴۰۵',
+    issueBadgeLight: 'نسخه تحریریه روشن ۱۴۰۵',
+    issueCode: 'شماره ۱۴۸ • نسخه فارسی',
     heroPrimaryCta: 'کشف دنیای بازی',
+    heroPrimaryHref: '/games',
     heroSecondaryCta: 'تماشای تریلر ویژه',
+    heroSecondaryHref: '/trailers',
+    navLinks: [
+      { id: 'nav-home', label: 'صفحه اصلی', href: '/' },
+      { id: 'nav-articles', label: 'مقالات', href: '/articles' },
+      { id: 'nav-games', label: 'بازی‌ها', href: '/games' },
+      { id: 'nav-reviews', label: 'نقد و بررسی', href: '/reviews' },
+      { id: 'nav-trailers', label: 'تریلرها', href: '/trailers' },
+      { id: 'nav-editors', label: 'انتخاب سردبیر', href: '/editors-choice' },
+      { id: 'nav-mascot', label: 'کاراکتر سه‌بعدی', href: '/mascot' },
+    ],
+    footerLinks: [
+      { id: 'ft-articles', label: 'آرشیو مقالات و اخبار', href: '/articles' },
+      { id: 'ft-games', label: 'فهرست بازی‌ها', href: '/games' },
+      { id: 'ft-reviews', label: 'نقد و بررسی تخصصی', href: '/reviews' },
+      { id: 'ft-trailers', label: 'گالری تریلرها', href: '/trailers' },
+      { id: 'ft-editors', label: 'انتخاب سردبیر', href: '/editors-choice' },
+    ],
+    quickLinks: [
+      { id: 'qk-home', label: 'صفحه اصلی', href: '/' },
+      { id: 'qk-mascot', label: 'کاراکتر سه‌بعدی', href: '/mascot' },
+    ],
     marqueeItems: [
-      'Elden Ring — امتیاز ۹.۶',
-      'God of War Ragnarök — PS5 & Steam',
-      'Forza Horizon 5 — Xbox, Steam & PS5',
-      'Cyberpunk 2077 — نسل نهم',
-      'Ghost of Tsushima — PS5 & Steam',
-      'DOOM: The Dark Ages — اکشن مورد انتظار',
-      'Hollow Knight — مستقل برتر',
-      'Hades II — ویژه استیم',
-      'Starfield — Xbox & Steam',
+      'الدن رینگ — امتیاز ۹.۶',
+      'خدای جنگ رگناروک — پلی‌استیشن و استیم',
+      'فورزا هورایزن ۵ — ایکس‌باکس و استیم',
+      'سایبرپانک ۲۰۷۷ — نسل نهم',
+      'شبح سوشیما — پلی‌استیشن و استیم',
+      'دووم: عصر تاریکی — اکشن مورد انتظار',
+      'هالو نایت — مستقل برتر',
+      'هیدیز ۲ — ویژه استیم',
+      'استارفیلد — ایکس‌باکس و استیم',
     ],
     newsHeading: 'آخرین اخبار و گزارش‌ها',
     featuredHeading: 'بازی‌های برگزیده فصل',

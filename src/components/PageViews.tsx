@@ -113,7 +113,7 @@ function CopyPermalinkButton({ path }: { path: string }) {
 export function NotFoundPage({ path }: { path: string }) {
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-gutter-lg py-20 text-center flex flex-col items-center gap-5">
-      <span className="font-mono text-display-md text-light-primary dark:text-dark-primary">404</span>
+      <span className="font-display text-display-md text-light-primary dark:text-dark-primary">۴۰۴</span>
       <h1 className="font-display text-headline-lg">برگه مورد نظر پیدا نشد</h1>
       <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
         نشانی <span dir="ltr" className="font-mono">{path}</span> در سایت وجود ندارد یا جابه‌جا شده است.
@@ -162,7 +162,7 @@ export function ArticlesArchivePage({ data }: { data: AppDataState }) {
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
       <Breadcrumb items={[{ label: 'مقالات و اخبار' }]} />
       <div className="flex flex-col gap-5 mb-8">
-        <AnimatedSectionHeading kicker="ARTICLES ARCHIVE" title={chrome.newsHeading} />
+        <AnimatedSectionHeading kicker="آرشیو مقالات و گزارش‌ها" title={chrome.newsHeading} />
         <CopyPermalinkButton path="/articles" />
 
         <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
@@ -430,7 +430,7 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
       <Breadcrumb items={[{ label: 'بازی‌ها' }]} />
       <div className="flex flex-col gap-5 mb-8">
-        <AnimatedSectionHeading kicker="GAMES CATALOG" title={chrome.explorerHeading} />
+        <AnimatedSectionHeading kicker="فهرست کامل بازی‌ها" title={chrome.explorerHeading} />
         <CopyPermalinkButton path="/games" />
         <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -450,9 +450,9 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
               className="md:col-span-3 min-h-[44px] px-3 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
             >
               <option value="all">همه پلتفرم‌ها</option>
-              <option value="PS5">PlayStation (PS5)</option>
-              <option value="Xbox">Xbox Series X|S</option>
-              <option value="Steam">Steam (PC)</option>
+              <option value="PS5">پلی‌استیشن ۵</option>
+              <option value="Xbox">ایکس‌باکس</option>
+              <option value="Steam">استیم و رایانه</option>
             </select>
             <select
               value={sortBy}
@@ -551,8 +551,8 @@ export function GameDetailPage({ data, slug }: { data: AppDataState; slug: strin
             <span className="font-display text-display-xl-mobile text-light-primary dark:text-dark-primary tabular-nums leading-none">
               {game.score.toFixed(1)}
             </span>
-            <span className="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              / 10
+            <span className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              از ۱۰
             </span>
           </div>
           <div className="w-full h-3 rounded-full bg-light-surface-container dark:bg-dark-surface-container-highest overflow-hidden">
@@ -648,7 +648,7 @@ export function TrailersArchivePage({ data }: { data: AppDataState }) {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
       <Breadcrumb items={[{ label: 'تریلرها' }]} />
-      <AnimatedSectionHeading kicker="TRAILERS GALLERY" title={chrome.trailersHeading} />
+      <AnimatedSectionHeading kicker="گالری ویدیوها و تریلرها" title={chrome.trailersHeading} />
       <CopyPermalinkButton path="/trailers" />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
         {data.trailers.map((tr) => {
@@ -824,7 +824,7 @@ export function EditorsArchivePage({ data }: { data: AppDataState }) {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
       <Breadcrumb items={[{ label: 'انتخاب سردبیر' }]} />
-      <AnimatedSectionHeading kicker="EDITOR'S CHOICE" title={chrome.editorsHeading} />
+      <AnimatedSectionHeading kicker="انتخاب سردبیر" title={chrome.editorsHeading} />
       <CopyPermalinkButton path="/editors-choice" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
         {data.editorialPicks.map((pick) => {
