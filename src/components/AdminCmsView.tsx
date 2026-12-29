@@ -21,6 +21,13 @@ import {
   Eye,
   EyeOff,
   AlertTriangle,
+  Film,
+  Image as ImageIcon,
+  SlidersHorizontal,
+  FolderOpen,
+  Copy,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import {
   IMAGES,
@@ -31,17 +38,33 @@ import {
   type ContentCategory,
   type ContentStatus,
   type DefaultThemePreference,
+  type EditorialPick,
   type GameGenreKey,
   type GameItem,
   type MascotHeroSettings,
+  type MediaItem,
   type ReviewSpotlight,
+  type SiteChromeSettings,
   type ThemeSeoSettings,
+  type TrailerItem,
   type UpcomingShowcase,
 } from '../data/initialData';
 import { hashPassword, verifyPassword } from '../utils/auth';
+import {
+  getAbsoluteUrl,
+  getArticleUrl,
+  getGameUrl,
+  getPickUrl,
+  getTrailerUrl,
+  makeSlug,
+  navigateTo,
+} from '../lib/routing';
 import { ResilientImage } from './ResilientImage';
 import { MascotStage, type MascotMotionMode } from './MascotStage';
 import { AnimatedCounter } from './MotionPrimitives';
+import { MediaLibraryTab } from './MediaLibraryTab';
+import { SiteCustomizerTab } from './SiteCustomizerTab';
+import { MediaPickerModal } from './MediaPickerModal';
 
 interface AdminCmsViewProps {
   data: AppDataState;
@@ -60,15 +83,26 @@ interface AdminCmsViewProps {
   onUpdateMascotHero: (settings: MascotHeroSettings) => void;
   onUpdateThemeSeo: (settings: ThemeSeoSettings) => void;
   onUpdateAdminAuth: (settings: AdminAuthSettings) => void;
+  onAddTrailer: (trailer: Omit<TrailerItem, 'id'>) => void;
+  onUpdateTrailer: (id: string, patch: Partial<TrailerItem>) => void;
+  onDeleteTrailer: (id: string) => void;
+  onAddPick: (pick: Omit<EditorialPick, 'id'>) => void;
+  onUpdatePick: (id: string, patch: Partial<EditorialPick>) => void;
+  onDeletePick: (id: string) => void;
+  onUpdateSiteChrome: (settings: SiteChromeSettings) => void;
+  onAddMedia: (item: MediaItem) => void;
+  onDeleteMedia: (id: string) => void;
   onResetDefaults: () => void;
 }
 
-type CmsTab = 'overview' | 'content' | 'mascot' | 'theme' | 'security';
-type ContentSubTab = 'articles' | 'games' | 'sections';
+type CmsTab = 'overview' | 'content' | 'media' | 'customize' | 'mascot' | 'theme' | 'security';
+type ContentSubTab = 'articles' | 'games' | 'trailers' | 'sections';
 
 const TAB_TITLES: Record<CmsTab, string> = {
   overview: 'داشبورد مدیریت مجله دنیای بازی',
-  content: 'مدیریت یکپارچه اخبار، بازی‌ها و بررسی‌ها',
+  content: 'مدیریت یکپارچه اخبار، بازی‌ها، تریلرها و بخش‌ها',
+  media: 'کتابخانه رسانه و آپلود تصویر و ویدیو',
+  customize: 'سفارشی‌ساز کامل ظاهر و متن‌های سایت',
   mascot: 'تنظیمات کاراکتر سه‌بعدی و بخش هیرو',
   theme: 'تنظیمات تم دوگانه، فونت و سئو',
   security: 'امنیت، نام کاربری و رمز ورود پنل',
@@ -107,6 +141,15 @@ export function AdminCmsView({
   onUpdateMascotHero,
   onUpdateThemeSeo,
   onUpdateAdminAuth,
+  onAddTrailer,
+  onUpdateTrailer,
+  onDeleteTrailer,
+  onAddPick,
+  onUpdatePick,
+  onDeletePick,
+  onUpdateSiteChrome,
+  onAddMedia,
+  onDeleteMedia,
   onResetDefaults,
 }: AdminCmsViewProps) {
   const [activeTab, setActiveTab] = useState<CmsTab>('overview');
@@ -134,11 +177,15 @@ export function AdminCmsView({
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [editingArticleId, setEditingArticleId] = useState<string | null>(null);
   const [formTitle, setFormTitle] = useState('');
+  const [formSlug, setFormSlug] = useState('');
   const [formCategory, setFormCategory] = useState<ContentCategory>('گزارش ویژه');
   const [formStatus, setFormStatus] = useState<ContentStatus>('published');
   const [formReadTime, setFormReadTime] = useState('۵ دقیقه');
   const [formAuthor, setFormAuthor] = useState('سردبیر کل');
   const [formImage, setFormImage] = useState<string>(IMAGES.newsFeatured1);
+  const [formVideoUrl, setFormVideoUrl] = useState<string>('');
+  const [formVideoCaption, setFormVideoCaption] = useState<string>('');
+  const [formFeaturedLead, setFormFeaturedLead] = useState<boolean>(false);
   const [formSummary, setFormSummary] = useState('');
   const [formContent, setFormContent] = useState('');
 
@@ -146,6 +193,7 @@ export function AdminCmsView({
   const [gameModalOpen, setGameModalOpen] = useState(false);
   const [editingGameId, setEditingGameId] = useState<string | null>(null);
   const [gTitle, setGTitle] = useState('');
+  const [gSlug, setGSlug] = useState('');
   const [gEnglishTitle, setGEnglishTitle] = useState('');
   const [gGenre, setGGenre] = useState<GameGenreKey>('rpg');
   const [gPlatforms, setGPlatforms] = useState('PS5 • Xbox • Steam');
@@ -157,9 +205,52 @@ export function AdminCmsView({
   const [gFullReview, setGFullReview] = useState('');
   const [gFeatured, setGFeatured] = useState(false);
 
+  // Trailer modal
+  const [trailerModalOpen, setTrailerModalOpen] = useState(false);
+  const [editingTrailerId, setEditingTrailerId] = useState<string | null>(null);
+  const [trTitle, setTrTitle] = useState('');
+  const [trSlug, setTrSlug] = useState('');
+  const [trDuration, setTrDuration] = useState('03:00');
+  const [trTag, setTrTag] = useState('4K HDR');
+  const [trImage, setTrImage] = useState<string>(IMAGES.gameCover1);
+  const [trVideoUrl, setTrVideoUrl] = useState('');
+  const [trSummary, setTrSummary] = useState('');
+
+  // Editorial Pick modal
+  const [pickModalOpen, setPickModalOpen] = useState(false);
+  const [editingPickId, setEditingPickId] = useState<string | null>(null);
+  const [pkCategory, setPkCategory] = useState('بررسی تخصصی');
+  const [pkTitle, setPkTitle] = useState('');
+  const [pkSlug, setPkSlug] = useState('');
+  const [pkAuthor, setPkAuthor] = useState('سردبیر کل');
+  const [pkReadTime, setPkReadTime] = useState('۶ دقیقه');
+  const [pkImage, setPkImage] = useState<string>(IMAGES.newsFeatured1);
+  const [pkSummary, setPkSummary] = useState('');
+  const [pkContent, setPkContent] = useState('');
+
+  // Shared WordPress-style Media Picker state
+  const [pickerState, setPickerState] = useState<{
+    open: boolean;
+    acceptType: 'image' | 'video';
+    onPick: (url: string) => void;
+  }>({ open: false, acceptType: 'image', onPick: () => {} });
+
+  const openMediaPicker = (acceptType: 'image' | 'video', onPick: (url: string) => void) => {
+    setPickerState({ open: true, acceptType, onPick });
+  };
+
   const showToast = (msg: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ msg, tone });
     window.setTimeout(() => setToast(null), 3200);
+  };
+
+  const copyPermalink = async (path: string) => {
+    try {
+      await navigator.clipboard.writeText(getAbsoluteUrl(path));
+      showToast('لینک اختصاصی برگه کپی شد.');
+    } catch {
+      showToast('کپی لینک انجام نشد.', 'err');
+    }
   };
 
   const filteredArticles = useMemo(() => {
@@ -180,11 +271,15 @@ export function AdminCmsView({
   const openNewModal = () => {
     setEditingArticleId(null);
     setFormTitle('');
+    setFormSlug('');
     setFormCategory('گزارش ویژه');
     setFormStatus('published');
     setFormReadTime('۵ دقیقه');
     setFormAuthor('سردبیر کل');
     setFormImage(IMAGES.newsFeatured1);
+    setFormVideoUrl('');
+    setFormVideoCaption('');
+    setFormFeaturedLead(false);
     setFormSummary('');
     setFormContent('');
     setPostModalOpen(true);
@@ -193,19 +288,129 @@ export function AdminCmsView({
   const openEditModal = (art: Article) => {
     setEditingArticleId(art.id);
     setFormTitle(art.title);
+    setFormSlug(art.slug || '');
     setFormCategory(art.category);
     setFormStatus(art.status);
     setFormReadTime(art.readTime);
     setFormAuthor(art.author);
     setFormImage(art.image);
+    setFormVideoUrl(art.videoUrl || '');
+    setFormVideoCaption(art.videoCaption || '');
+    setFormFeaturedLead(Boolean(art.featuredLead));
     setFormSummary(art.summary);
     setFormContent(art.content);
     setPostModalOpen(true);
   };
 
+  const openNewTrailerModal = () => {
+    setEditingTrailerId(null);
+    setTrTitle('');
+    setTrSlug('');
+    setTrDuration('03:00');
+    setTrTag('4K HDR');
+    setTrImage(IMAGES.gameCover1);
+    setTrVideoUrl('');
+    setTrSummary('');
+    setTrailerModalOpen(true);
+  };
+
+  const openEditTrailerModal = (tr: TrailerItem) => {
+    setEditingTrailerId(tr.id);
+    setTrTitle(tr.title);
+    setTrSlug(tr.slug || '');
+    setTrDuration(tr.duration);
+    setTrTag(tr.tag);
+    setTrImage(tr.image);
+    setTrVideoUrl(tr.videoUrl || '');
+    setTrSummary(tr.summary);
+    setTrailerModalOpen(true);
+  };
+
+  const handleSaveTrailer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!trTitle.trim()) return;
+    const parts = trDuration.split(':').map((n) => Number(n) || 0);
+    const secs = parts.length === 2 ? parts[0] * 60 + parts[1] : 180;
+    const cleanSlug = trSlug.trim() ? makeSlug(trSlug.trim(), '') || undefined : undefined;
+    const payload = {
+      title: trTitle.trim(),
+      slug: cleanSlug,
+      duration: trDuration.trim() || '03:00',
+      durationSeconds: secs > 0 ? secs : 180,
+      tag: trTag.trim() || '4K HDR',
+      image: trImage,
+      videoUrl: trVideoUrl.trim() || undefined,
+      summary: trSummary.trim() || trTitle.trim(),
+      chapters: [
+        { time: '00:00', label: 'معرفی و شروع سینمایی' },
+        { time: '01:00', label: 'گیم‌پلی و اکشن' },
+        { time: '02:00', label: 'نمایش پایانی' },
+      ],
+    };
+    if (editingTrailerId) {
+      onUpdateTrailer(editingTrailerId, payload);
+      showToast('تریلر با موفقیت ویرایش شد.');
+    } else {
+      onAddTrailer(payload);
+      showToast('تریلر جدید اضافه شد.');
+    }
+    setTrailerModalOpen(false);
+  };
+
+  const openNewPickModal = () => {
+    setEditingPickId(null);
+    setPkCategory('انتخاب سردبیر');
+    setPkTitle('');
+    setPkSlug('');
+    setPkAuthor('سردبیر کل');
+    setPkReadTime('۶ دقیقه');
+    setPkImage(IMAGES.newsFeatured1);
+    setPkSummary('');
+    setPkContent('');
+    setPickModalOpen(true);
+  };
+
+  const openEditPickModal = (pick: EditorialPick) => {
+    setEditingPickId(pick.id);
+    setPkCategory(pick.category);
+    setPkTitle(pick.title);
+    setPkSlug(pick.slug || '');
+    setPkAuthor(pick.author);
+    setPkReadTime(pick.readTime);
+    setPkImage(pick.image);
+    setPkSummary(pick.summary);
+    setPkContent(pick.content);
+    setPickModalOpen(true);
+  };
+
+  const handleSavePick = (e: FormEvent) => {
+    e.preventDefault();
+    if (!pkTitle.trim()) return;
+    const cleanSlug = pkSlug.trim() ? makeSlug(pkSlug.trim(), '') || undefined : undefined;
+    const payload = {
+      category: pkCategory.trim() || 'انتخاب سردبیر',
+      title: pkTitle.trim(),
+      slug: cleanSlug,
+      author: pkAuthor.trim() || 'سردبیر کل',
+      readTime: pkReadTime.trim() || '۶ دقیقه',
+      image: pkImage,
+      summary: pkSummary.trim() || pkTitle.trim(),
+      content: pkContent.trim() || pkSummary.trim() || pkTitle.trim(),
+    };
+    if (editingPickId) {
+      onUpdatePick(editingPickId, payload);
+      showToast('مقاله انتخاب سردبیر ویرایش شد.');
+    } else {
+      onAddPick(payload);
+      showToast('مقاله جدید به انتخاب سردبیر اضافه شد.');
+    }
+    setPickModalOpen(false);
+  };
+
   const openNewGameModal = () => {
     setEditingGameId(null);
     setGTitle('');
+    setGSlug('');
     setGEnglishTitle('');
     setGGenre('rpg');
     setGPlatforms('PS5 • Xbox • Steam');
@@ -222,6 +427,7 @@ export function AdminCmsView({
   const openEditGameModal = (game: GameItem) => {
     setEditingGameId(game.id);
     setGTitle(game.title);
+    setGSlug(game.slug || '');
     setGEnglishTitle(game.englishTitle);
     setGGenre(game.genre);
     setGPlatforms(game.platformText);
@@ -241,15 +447,20 @@ export function AdminCmsView({
 
     const todayLabel = '۸ دی ۱۴۰۵';
     const todayIso = '1405/10/08';
+    const cleanSlug = formSlug.trim() ? makeSlug(formSlug.trim(), '') || undefined : undefined;
 
     if (editingArticleId) {
       onUpdateArticle(editingArticleId, {
         title: formTitle.trim(),
+        slug: cleanSlug,
         category: formCategory,
         status: formStatus,
         readTime: formReadTime.trim() || '۵ دقیقه',
         author: formAuthor.trim() || 'سردبیر کل',
         image: formImage,
+        videoUrl: formVideoUrl.trim() || undefined,
+        videoCaption: formVideoCaption.trim() || undefined,
+        featuredLead: formFeaturedLead,
         summary: formSummary.trim() || formTitle.trim(),
         content: formContent.trim() || formSummary.trim() || formTitle.trim(),
       });
@@ -257,6 +468,7 @@ export function AdminCmsView({
     } else {
       onAddArticle({
         title: formTitle.trim(),
+        slug: cleanSlug,
         category: formCategory,
         status: formStatus,
         date: todayLabel,
@@ -264,6 +476,9 @@ export function AdminCmsView({
         readTime: formReadTime.trim() || '۵ دقیقه',
         author: formAuthor.trim() || 'سردبیر کل',
         image: formImage,
+        videoUrl: formVideoUrl.trim() || undefined,
+        videoCaption: formVideoCaption.trim() || undefined,
+        featuredLead: formFeaturedLead,
         summary: formSummary.trim() || formTitle.trim(),
         content: formContent.trim() || formSummary.trim() || formTitle.trim(),
         tone: formCategory === 'پیش‌نمایش' ? 'secondary' : formCategory === 'صنعت گیم' ? 'tertiary' : 'default',
@@ -283,10 +498,12 @@ export function AdminCmsView({
       .map((s) => s.trim())
       .filter(Boolean);
     const shortTitle = gTitle.split('(')[0].trim();
+    const cleanSlug = gSlug.trim() ? makeSlug(gSlug.trim(), '') || undefined : undefined;
 
     if (editingGameId) {
       onUpdateGame(editingGameId, {
         title: gTitle.trim(),
+        slug: cleanSlug,
         englishTitle: gEnglishTitle.trim() || gTitle.trim(),
         shortTitle,
         genre: gGenre,
@@ -305,6 +522,7 @@ export function AdminCmsView({
     } else {
       onAddGame({
         title: gTitle.trim(),
+        slug: cleanSlug,
         englishTitle: gEnglishTitle.trim() || gTitle.trim(),
         shortTitle,
         genre: gGenre,
@@ -390,9 +608,11 @@ export function AdminCmsView({
 
   const navItems: { id: CmsTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: 'داشبورد و آمار', icon: LayoutDashboard },
-    { id: 'content', label: 'اخبار، بازی‌ها و بررسی‌ها', icon: Newspaper },
+    { id: 'content', label: 'مطالب، بازی‌ها و تریلرها', icon: Newspaper },
+    { id: 'media', label: 'کتابخانه رسانه (آپلود)', icon: FolderOpen },
+    { id: 'customize', label: 'ویرایش کل سایت', icon: SlidersHorizontal },
     { id: 'mascot', label: 'کاراکتر سه‌بعدی و هیرو', icon: Sparkles },
-    { id: 'theme', label: 'تنظیمات تم، رنگ و سئو', icon: Palette },
+    { id: 'theme', label: 'تم، رنگ و سئو', icon: Palette },
     { id: 'security', label: 'امنیت و رمز ورود', icon: ShieldCheck },
   ];
 
@@ -522,7 +742,9 @@ export function AdminCmsView({
               onClick={
                 activeTab === 'content' && contentSubTab === 'games'
                   ? openNewGameModal
-                  : openNewModal
+                  : activeTab === 'content' && contentSubTab === 'trailers'
+                    ? openNewTrailerModal
+                    : openNewModal
               }
               className="btn-sheen inline-flex items-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg whitespace-nowrap cursor-pointer"
             >
@@ -530,7 +752,9 @@ export function AdminCmsView({
               <span>
                 {activeTab === 'content' && contentSubTab === 'games'
                   ? 'افزودن بازی جدید'
-                  : 'انتشار مطلب جدید'}
+                  : activeTab === 'content' && contentSubTab === 'trailers'
+                    ? 'افزودن تریلر جدید'
+                    : 'انتشار مطلب جدید'}
               </span>
             </motion.button>
           </div>
@@ -712,11 +936,30 @@ export function AdminCmsView({
                               {art.isoDate}
                             </td>
                             <td className="px-gutter-md py-3 whitespace-nowrap">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void copyPermalink(getArticleUrl(art))}
+                                  aria-label="کپی لینک مطلب"
+                                  title="کپی لینک اختصاصی"
+                                  className="p-1.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-bright text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                                >
+                                  <Copy className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => navigateTo(getArticleUrl(art))}
+                                  aria-label="باز کردن برگه مطلب"
+                                  title="مشاهده برگه"
+                                  className="p-1.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-bright text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                                >
+                                  <ExternalLink className="w-4 h-4" />
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(art)}
                                   aria-label="ویرایش مطلب"
+                                  title="ویرایش"
                                   className="p-1.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-bright text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
                                 >
                                   <Edit3 className="w-4 h-4" />
@@ -728,6 +971,7 @@ export function AdminCmsView({
                                     showToast('مطلب حذف شد.');
                                   }}
                                   aria-label="حذف مطلب"
+                                  title="حذف"
                                   className="p-1.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-bright text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -758,8 +1002,9 @@ export function AdminCmsView({
                     {(
                       [
                         { key: 'articles', label: `مقالات و اخبار (${data.articles.length})` },
-                        { key: 'games', label: `بازی‌ها و کاوشگر (${data.games.length})` },
-                        { key: 'sections', label: 'نقد ویژه و بخش آینده' },
+                        { key: 'games', label: `بازی‌ها (${data.games.length})` },
+                        { key: 'trailers', label: `تریلرها (${data.trailers.length})` },
+                        { key: 'sections', label: 'نقد، آینده و انتخاب سردبیر' },
                       ] as { key: ContentSubTab; label: string }[]
                     ).map((sub) => {
                       const active = contentSubTab === sub.key;
@@ -848,7 +1093,7 @@ export function AdminCmsView({
                               </p>
                             </div>
                           </div>
-                          <div className="px-gutter-md pb-gutter-md flex items-center justify-between gap-2">
+                          <div className="px-gutter-md pb-gutter-md flex items-center justify-between gap-1.5">
                             <button
                               type="button"
                               onClick={() => openEditModal(art)}
@@ -867,6 +1112,24 @@ export function AdminCmsView({
                               className="flex-1 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
                             >
                               {art.status === 'published' ? 'پیش‌نویس' : 'انتشار'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void copyPermalink(getArticleUrl(art))}
+                              aria-label="کپی لینک"
+                              title="کپی لینک اختصاصی"
+                              className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                            >
+                              <Copy className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigateTo(getArticleUrl(art))}
+                              aria-label="مشاهده برگه"
+                              title="باز کردن برگه"
+                              className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                            >
+                              <ExternalLink className="w-4 h-4" />
                             </button>
                             <button
                               type="button"
@@ -920,13 +1183,31 @@ export function AdminCmsView({
                             </p>
                           </div>
                         </div>
-                        <div className="px-gutter-md pb-gutter-md flex items-center gap-2">
+                        <div className="px-gutter-md pb-gutter-md flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditGameModal(game)}
                             className="flex-1 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
                           >
                             ویرایش بازی
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyPermalink(getGameUrl(game))}
+                            aria-label="کپی لینک بازی"
+                            title="کپی لینک اختصاصی"
+                            className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateTo(getGameUrl(game))}
+                            aria-label="باز کردن برگه بازی"
+                            title="مشاهده برگه"
+                            className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                          >
+                            <ExternalLink className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
@@ -945,128 +1226,376 @@ export function AdminCmsView({
                   </div>
                 )}
 
-                {/* Spotlight Review & Upcoming Banner sub-tab */}
-                {contentSubTab === 'sections' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
-                    <div className="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-                      <h3 className="font-headline text-title-lg">نقد و بررسی ویژه صفحه اصلی</h3>
-                      <input
-                        type="text"
-                        value={reviewDraft.title}
-                        onChange={(e) => setReviewDraft((d) => ({ ...d, title: e.target.value }))}
-                        placeholder="عنوان بررسی..."
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <div className="grid grid-cols-3 gap-2">
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="1"
-                          max="10"
-                          value={reviewDraft.score}
-                          onChange={(e) =>
-                            setReviewDraft((d) => ({ ...d, score: Number(e.target.value) }))
-                          }
-                          placeholder="امتیاز"
-                          className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md"
-                        />
-                        <input
-                          type="text"
-                          value={reviewDraft.verdict}
-                          onChange={(e) => setReviewDraft((d) => ({ ...d, verdict: e.target.value }))}
-                          placeholder="برچسب حکم"
-                          className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                        />
-                        <input
-                          type="text"
-                          value={reviewDraft.critic}
-                          onChange={(e) => setReviewDraft((d) => ({ ...d, critic: e.target.value }))}
-                          placeholder="نام منتقد"
-                          className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                        />
+                {/* Trailers sub-tab */}
+                {contentSubTab === 'trailers' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg">
+                    {data.trailers.map((tr) => (
+                      <div
+                        key={tr.id}
+                        className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="relative aspect-video w-full overflow-hidden">
+                            <ResilientImage
+                              src={tr.image}
+                              alt={tr.title}
+                              className="w-full h-full object-cover object-center"
+                            />
+                            <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-dark-surface/85 text-dark-primary font-mono text-[11px]">
+                              {tr.duration} • {tr.tag}
+                            </span>
+                            {tr.videoUrl && (
+                              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11px] inline-flex items-center gap-1">
+                                <Film className="w-3 h-3" />
+                                ویدیوی متصل
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-gutter-md flex flex-col gap-1.5">
+                            <h3 className="font-title text-title-md">{tr.title}</h3>
+                            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
+                              {tr.summary}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="px-gutter-md pb-gutter-md flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditTrailerModal(tr)}
+                            className="flex-1 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
+                          >
+                            ویرایش تریلر
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyPermalink(getTrailerUrl(tr))}
+                            aria-label="کپی لینک تریلر"
+                            title="کپی لینک اختصاصی"
+                            className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateTo(getTrailerUrl(tr))}
+                            aria-label="باز کردن برگه تریلر"
+                            title="مشاهده برگه"
+                            className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteTrailer(tr.id);
+                              showToast('تریلر حذف شد.');
+                            }}
+                            aria-label="حذف تریلر"
+                            className="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-error dark:hover:text-dark-error cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <textarea
-                        rows={2}
-                        value={reviewDraft.summary}
-                        onChange={(e) => setReviewDraft((d) => ({ ...d, summary: e.target.value }))}
-                        placeholder="خلاصه نقد..."
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ))}
+                  </div>
+                )}
+
+                {/* Spotlight Review, Upcoming Banner & Editorial Picks sub-tab */}
+                {contentSubTab === 'sections' && (
+                  <div className="flex flex-col gap-gutter-xl">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+                      <div className="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+                        <h3 className="font-headline text-title-lg">نقد و بررسی ویژه صفحه اصلی</h3>
+                        <input
+                          type="text"
+                          value={reviewDraft.title}
+                          onChange={(e) => setReviewDraft((d) => ({ ...d, title: e.target.value }))}
+                          placeholder="عنوان بررسی..."
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            max="10"
+                            value={reviewDraft.score}
+                            onChange={(e) =>
+                              setReviewDraft((d) => ({ ...d, score: Number(e.target.value) }))
+                            }
+                            placeholder="امتیاز"
+                            className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md"
+                          />
+                          <input
+                            type="text"
+                            value={reviewDraft.verdict}
+                            onChange={(e) => setReviewDraft((d) => ({ ...d, verdict: e.target.value }))}
+                            placeholder="برچسب حکم"
+                            className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          />
+                          <input
+                            type="text"
+                            value={reviewDraft.critic}
+                            onChange={(e) => setReviewDraft((d) => ({ ...d, critic: e.target.value }))}
+                            placeholder="نام منتقد"
+                            className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <select
+                            value={reviewDraft.image}
+                            onChange={(e) => setReviewDraft((d) => ({ ...d, image: e.target.value }))}
+                            className="flex-1 min-w-0 px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          >
+                            {IMAGE_OPTIONS.map((opt) => (
+                              <option key={opt.url} value={opt.url}>
+                                تصویر: {opt.label}
+                              </option>
+                            ))}
+                            {!IMAGE_OPTIONS.some((o) => o.url === reviewDraft.image) && (
+                              <option value={reviewDraft.image}>تصویر اختصاصی کتابخانه</option>
+                            )}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openMediaPicker('image', (url) =>
+                                setReviewDraft((d) => ({ ...d, image: url })),
+                              )
+                            }
+                            className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <ImageIcon className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                            <span>کتابخانه</span>
+                          </button>
+                        </div>
                         <textarea
-                          rows={3}
-                          value={reviewProsText}
-                          onChange={(e) => setReviewProsText(e.target.value)}
-                          placeholder="نقاط قوت (هر خط یک مورد)"
-                          className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          rows={2}
+                          value={reviewDraft.summary}
+                          onChange={(e) => setReviewDraft((d) => ({ ...d, summary: e.target.value }))}
+                          placeholder="خلاصه نقد..."
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
                         />
                         <textarea
                           rows={3}
-                          value={reviewConsText}
-                          onChange={(e) => setReviewConsText(e.target.value)}
-                          placeholder="نقاط ضعف (هر خط یک مورد)"
-                          className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          value={reviewDraft.fullText}
+                          onChange={(e) => setReviewDraft((d) => ({ ...d, fullText: e.target.value }))}
+                          placeholder="متن کامل نقد و بررسی..."
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
                         />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <textarea
+                            rows={3}
+                            value={reviewProsText}
+                            onChange={(e) => setReviewProsText(e.target.value)}
+                            placeholder="نقاط قوت (هر خط یک مورد)"
+                            className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          />
+                          <textarea
+                            rows={3}
+                            value={reviewConsText}
+                            onChange={(e) => setReviewConsText(e.target.value)}
+                            placeholder="نقاط ضعف (هر خط یک مورد)"
+                            className="px-3 py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+                        <h3 className="font-headline text-title-lg">بنر بازی آینده (زمان‌شمار معکوس)</h3>
+                        <input
+                          type="text"
+                          value={upcomingDraft.title}
+                          onChange={(e) => setUpcomingDraft((d) => ({ ...d, title: e.target.value }))}
+                          placeholder="نام بازی آینده"
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                        />
+                        <input
+                          type="text"
+                          value={upcomingDraft.badge}
+                          onChange={(e) => setUpcomingDraft((d) => ({ ...d, badge: e.target.value }))}
+                          placeholder="برچسب بالای بنر"
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                        />
+                        <input
+                          type="text"
+                          value={upcomingDraft.platforms}
+                          onChange={(e) =>
+                            setUpcomingDraft((d) => ({ ...d, platforms: e.target.value }))
+                          }
+                          placeholder="پلتفرم‌ها"
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                        />
+                        <input
+                          type="text"
+                          value={upcomingDraft.releaseDate}
+                          onChange={(e) =>
+                            setUpcomingDraft((d) => ({ ...d, releaseDate: e.target.value }))
+                          }
+                          placeholder="متن تاریخ انتشار (مثال: ۲۰ بهمن ۱۴۰۵)"
+                          className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                        />
+                        <label className="flex flex-col gap-1 font-label text-label-sm">
+                          <span>تاریخ دقیق هدف برای زمان‌شمار (از راست: ثانیه، دقیقه، ساعت، روز)</span>
+                          <input
+                            type="datetime-local"
+                            dir="ltr"
+                            value={
+                              upcomingDraft.targetDateIso
+                                ? upcomingDraft.targetDateIso.slice(0, 16)
+                                : ''
+                            }
+                            onChange={(e) =>
+                              setUpcomingDraft((d) => ({
+                                ...d,
+                                targetDateIso: e.target.value
+                                  ? `${e.target.value}:00Z`
+                                  : undefined,
+                              }))
+                            }
+                            className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
+                          />
+                        </label>
+                        <div className="flex gap-2">
+                          <select
+                            value={upcomingDraft.image}
+                            onChange={(e) => setUpcomingDraft((d) => ({ ...d, image: e.target.value }))}
+                            className="flex-1 min-w-0 px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                          >
+                            {IMAGE_OPTIONS.map((opt) => (
+                              <option key={opt.url} value={opt.url}>
+                                تصویر: {opt.label}
+                              </option>
+                            ))}
+                            {!IMAGE_OPTIONS.some((o) => o.url === upcomingDraft.image) && (
+                              <option value={upcomingDraft.image}>تصویر اختصاصی کتابخانه</option>
+                            )}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openMediaPicker('image', (url) =>
+                                setUpcomingDraft((d) => ({ ...d, image: url })),
+                              )
+                            }
+                            className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <ImageIcon className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                            <span>کتابخانه</span>
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleSaveSections}
+                          className="btn-sheen mt-auto px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
+                        >
+                          ذخیره نقد ویژه و بنر آینده
+                        </button>
                       </div>
                     </div>
 
+                    {/* Editorial Picks CRUD */}
                     <div className="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-                      <h3 className="font-headline text-title-lg">بنر بازی آینده (شمارش معکوس)</h3>
-                      <input
-                        type="text"
-                        value={upcomingDraft.title}
-                        onChange={(e) => setUpcomingDraft((d) => ({ ...d, title: e.target.value }))}
-                        placeholder="نام بازی آینده"
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <input
-                        type="text"
-                        value={upcomingDraft.badge}
-                        onChange={(e) => setUpcomingDraft((d) => ({ ...d, badge: e.target.value }))}
-                        placeholder="برچسب بالای بنر"
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <input
-                        type="text"
-                        value={upcomingDraft.platforms}
-                        onChange={(e) =>
-                          setUpcomingDraft((d) => ({ ...d, platforms: e.target.value }))
-                        }
-                        placeholder="پلتفرم‌ها"
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <input
-                        type="text"
-                        value={upcomingDraft.releaseDate}
-                        onChange={(e) =>
-                          setUpcomingDraft((d) => ({ ...d, releaseDate: e.target.value }))
-                        }
-                        placeholder="تاریخ انتشار"
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      />
-                      <select
-                        value={upcomingDraft.image}
-                        onChange={(e) => setUpcomingDraft((d) => ({ ...d, image: e.target.value }))}
-                        className="px-gutter-md py-2 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-                      >
-                        {IMAGE_OPTIONS.map((opt) => (
-                          <option key={opt.url} value={opt.url}>
-                            تصویر: {opt.label}
-                          </option>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-headline text-title-lg">
+                          بخش انتخاب سردبیر ({data.editorialPicks.length})
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={openNewPickModal}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>افزودن مقاله سردبیر</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        {data.editorialPicks.map((pk) => (
+                          <div
+                            key={pk.id}
+                            className="rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col justify-between"
+                          >
+                            <div>
+                              <div className="aspect-[616/353] w-full overflow-hidden">
+                                <ResilientImage
+                                  src={pk.image}
+                                  alt={pk.title}
+                                  className="w-full h-full object-cover object-center"
+                                />
+                              </div>
+                              <div className="p-3 flex flex-col gap-1">
+                                <span className="font-mono text-[11px] text-light-primary dark:text-dark-primary">
+                                  {pk.category}
+                                </span>
+                                <h4 className="font-title text-title-md line-clamp-2">{pk.title}</h4>
+                              </div>
+                            </div>
+                            <div className="p-3 pt-0 flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditPickModal(pk)}
+                                className="flex-1 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer"
+                              >
+                                ویرایش
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void copyPermalink(getPickUrl(pk))}
+                                aria-label="کپی لینک"
+                                title="کپی لینک اختصاصی"
+                                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => navigateTo(getPickUrl(pk))}
+                                aria-label="باز کردن برگه"
+                                title="مشاهده برگه"
+                                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeletePick(pk.id);
+                                  showToast('مقاله انتخاب سردبیر حذف شد.');
+                                }}
+                                aria-label="حذف"
+                                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-error dark:hover:text-dark-error cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
                         ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={handleSaveSections}
-                        className="btn-sheen mt-auto px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
-                      >
-                        ذخیره نقد ویژه و بنر آینده
-                      </button>
+                      </div>
                     </div>
                   </div>
                 )}
               </motion.section>
+            )}
+
+            {/* TAB 2B: MEDIA LIBRARY */}
+            {activeTab === 'media' && (
+              <MediaLibraryTab
+                mediaItems={data.mediaItems || []}
+                onAddMedia={onAddMedia}
+                onDeleteMedia={onDeleteMedia}
+                onNotify={showToast}
+              />
+            )}
+
+            {/* TAB 2C: WORDPRESS FULL-SITE CUSTOMIZER */}
+            {activeTab === 'customize' && (
+              <SiteCustomizerTab
+                siteChrome={data.siteChrome}
+                onSave={onUpdateSiteChrome}
+                onNotify={(msg) => showToast(msg)}
+              />
             )}
 
             {/* TAB 3: MASCOT & HERO */}
@@ -1448,6 +1977,38 @@ export function AdminCmsView({
                 placeholder="عنوان خبر یا بررسی..."
                 className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
               />
+              <div className="p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <Link2 className="w-3.5 h-3.5 text-light-primary dark:text-dark-primary" />
+                    <span>نامک (لینک اختصاصی برگه)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyPermalink(
+                        `/articles/${encodeURIComponent(makeSlug(formSlug || formTitle, editingArticleId || 'new-article'))}`,
+                      )
+                    }
+                    className="font-label text-[11px] text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>کپی لینک</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-1" dir="ltr">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    /articles/
+                  </span>
+                  <input
+                    type="text"
+                    value={formSlug}
+                    onChange={(e) => setFormSlug(e.target.value)}
+                    placeholder={makeSlug(formTitle, 'new-article')}
+                    className="flex-1 min-w-0 px-2 py-1 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                  />
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <select
                   value={formCategory}
@@ -1483,15 +2044,69 @@ export function AdminCmsView({
                   className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
                 />
               </div>
-              <select
-                value={formImage}
-                onChange={(e) => setFormImage(e.target.value)}
-                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-              >
-                {IMAGE_OPTIONS.map((opt) => (
-                  <option key={opt.url} value={opt.url}>{opt.label}</option>
-                ))}
-              </select>
+              <div className="flex gap-2">
+                <select
+                  value={formImage}
+                  onChange={(e) => setFormImage(e.target.value)}
+                  className="flex-1 min-w-0 px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                >
+                  {IMAGE_OPTIONS.map((opt) => (
+                    <option key={opt.url} value={opt.url}>{opt.label}</option>
+                  ))}
+                  {!IMAGE_OPTIONS.some((o) => o.url === formImage) && (
+                    <option value={formImage}>تصویر اختصاصی کتابخانه</option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => openMediaPicker('image', (url) => setFormImage(url))}
+                  className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface font-label text-label-sm inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <ImageIcon className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                  <span>تصویر</span>
+                </button>
+              </div>
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-label-sm flex items-center gap-1.5 text-light-primary dark:text-dark-primary">
+                    <Film className="w-4 h-4" />
+                    <span>ویدیوی اختصاصی مقاله (پخش در پلیر سایت)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openMediaPicker('video', (url) => setFormVideoUrl(url))}
+                    className="px-2.5 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] cursor-pointer"
+                  >
+                    انتخاب / آپلود ویدیو
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={formVideoUrl}
+                  onChange={(e) => setFormVideoUrl(e.target.value)}
+                  placeholder="/uploads/... یا لینک MP4 / YouTube / Aparat"
+                  className="px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[13px] text-left"
+                />
+                {formVideoUrl && (
+                  <input
+                    type="text"
+                    value={formVideoCaption}
+                    onChange={(e) => setFormVideoCaption(e.target.value)}
+                    placeholder="زیرنویس کوتاه زیر ویدیو (اختیاری)..."
+                    className="px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                  />
+                )}
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formFeaturedLead}
+                  onChange={(e) => setFormFeaturedLead(e.target.checked)}
+                  className="w-4 h-4 rounded accent-light-primary dark:accent-dark-primary"
+                />
+                <span className="font-label text-label-sm">انتخاب به‌عنوان تیتر اصلی بخش اخبار</span>
+              </label>
               <textarea
                 rows={2}
                 value={formSummary}
@@ -1568,6 +2183,38 @@ export function AdminCmsView({
                 dir="ltr"
                 className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
               />
+              <div className="p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <Link2 className="w-3.5 h-3.5 text-light-primary dark:text-dark-primary" />
+                    <span>نامک (لینک اختصاصی بازی)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyPermalink(
+                        `/games/${encodeURIComponent(makeSlug(gSlug || gEnglishTitle || gTitle, editingGameId || 'new-game'))}`,
+                      )
+                    }
+                    className="font-label text-[11px] text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>کپی لینک</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-1" dir="ltr">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    /games/
+                  </span>
+                  <input
+                    type="text"
+                    value={gSlug}
+                    onChange={(e) => setGSlug(e.target.value)}
+                    placeholder={makeSlug(gEnglishTitle || gTitle, 'new-game')}
+                    className="flex-1 min-w-0 px-2 py-1 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                  />
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <select
                   value={gGenre}
@@ -1612,15 +2259,28 @@ export function AdminCmsView({
                 placeholder="استودیوی سازنده..."
                 className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
               />
-              <select
-                value={gImage}
-                onChange={(e) => setGImage(e.target.value)}
-                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
-              >
-                {IMAGE_OPTIONS.map((opt) => (
-                  <option key={opt.url} value={opt.url}>{opt.label}</option>
-                ))}
-              </select>
+              <div className="flex gap-2">
+                <select
+                  value={gImage}
+                  onChange={(e) => setGImage(e.target.value)}
+                  className="flex-1 min-w-0 px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                >
+                  {IMAGE_OPTIONS.map((opt) => (
+                    <option key={opt.url} value={opt.url}>{opt.label}</option>
+                  ))}
+                  {!IMAGE_OPTIONS.some((o) => o.url === gImage) && (
+                    <option value={gImage}>تصویر اختصاصی کتابخانه</option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => openMediaPicker('image', (url) => setGImage(url))}
+                  className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface font-label text-label-sm inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <ImageIcon className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                  <span>کتابخانه</span>
+                </button>
+              </div>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1654,6 +2314,303 @@ export function AdminCmsView({
           </motion.div>
         )}
       </AnimatePresence>
+      {/* Trailer Modal */}
+      <AnimatePresence>
+        {trailerModalOpen && (
+          <motion.div
+            key="cms-trailer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-dark-scrim/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-gutter-lg"
+            onClick={() => setTrailerModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.92, y: 24 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 18 }}
+              onSubmit={handleSaveTrailer}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-4 sm:p-gutter-lg flex flex-col gap-gutter-md shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-headline text-title-lg">
+                  {editingTrailerId ? 'ویرایش تریلر' : 'افزودن تریلر جدید'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setTrailerModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                required
+                value={trTitle}
+                onChange={(e) => setTrTitle(e.target.value)}
+                placeholder="عنوان تریلر..."
+                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <div className="p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <Link2 className="w-3.5 h-3.5 text-light-primary dark:text-dark-primary" />
+                    <span>نامک (لینک اختصاصی تریلر)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyPermalink(
+                        `/trailers/${encodeURIComponent(makeSlug(trSlug || trTitle, editingTrailerId || 'new-trailer'))}`,
+                      )
+                    }
+                    className="font-label text-[11px] text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>کپی لینک</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-1" dir="ltr">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    /trailers/
+                  </span>
+                  <input
+                    type="text"
+                    value={trSlug}
+                    onChange={(e) => setTrSlug(e.target.value)}
+                    placeholder={makeSlug(trTitle, 'new-trailer')}
+                    className="flex-1 min-w-0 px-2 py-1 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={trDuration}
+                  onChange={(e) => setTrDuration(e.target.value)}
+                  placeholder="03:00"
+                  className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
+                />
+                <input
+                  type="text"
+                  value={trTag}
+                  onChange={(e) => setTrTag(e.target.value)}
+                  placeholder="برچسب (مثال: 4K HDR)"
+                  className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md"
+                />
+              </div>
+              <div className="flex gap-2">
+                <select
+                  value={trImage}
+                  onChange={(e) => setTrImage(e.target.value)}
+                  className="flex-1 min-w-0 px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                >
+                  {IMAGE_OPTIONS.map((opt) => (
+                    <option key={opt.url} value={opt.url}>پوستر: {opt.label}</option>
+                  ))}
+                  {!IMAGE_OPTIONS.some((o) => o.url === trImage) && (
+                    <option value={trImage}>پوستر اختصاصی کتابخانه</option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => openMediaPicker('image', (url) => setTrImage(url))}
+                  className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer shrink-0"
+                >
+                  پوستر
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={trVideoUrl}
+                  onChange={(e) => setTrVideoUrl(e.target.value)}
+                  placeholder="/uploads/... یا لینک MP4 / YouTube / Aparat"
+                  className="flex-1 min-w-0 px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-md text-left"
+                />
+                <button
+                  type="button"
+                  onClick={() => openMediaPicker('video', (url) => setTrVideoUrl(url))}
+                  className="px-3 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer shrink-0"
+                >
+                  ویدیو
+                </button>
+              </div>
+              <textarea
+                rows={3}
+                value={trSummary}
+                onChange={(e) => setTrSummary(e.target.value)}
+                placeholder="توضیح کوتاه تریلر..."
+                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <button
+                type="submit"
+                className="btn-sheen px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
+              >
+                {editingTrailerId ? 'ذخیره تغییرات تریلر' : 'افزودن تریلر'}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Editorial Pick Modal */}
+      <AnimatePresence>
+        {pickModalOpen && (
+          <motion.div
+            key="cms-pick-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-dark-scrim/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-gutter-lg"
+            onClick={() => setPickModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.92, y: 24 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 18 }}
+              onSubmit={handleSavePick}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-4 sm:p-gutter-lg flex flex-col gap-gutter-md shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-headline text-title-lg">
+                  {editingPickId ? 'ویرایش انتخاب سردبیر' : 'افزودن مقاله انتخاب سردبیر'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPickModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                required
+                value={pkTitle}
+                onChange={(e) => setPkTitle(e.target.value)}
+                placeholder="عنوان مقاله..."
+                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <div className="p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <Link2 className="w-3.5 h-3.5 text-light-primary dark:text-dark-primary" />
+                    <span>نامک (لینک اختصاصی برگه)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyPermalink(
+                        `/editors-choice/${encodeURIComponent(makeSlug(pkSlug || pkTitle, editingPickId || 'new-pick'))}`,
+                      )
+                    }
+                    className="font-label text-[11px] text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>کپی لینک</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-1" dir="ltr">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    /editors-choice/
+                  </span>
+                  <input
+                    type="text"
+                    value={pkSlug}
+                    onChange={(e) => setPkSlug(e.target.value)}
+                    placeholder={makeSlug(pkTitle, 'new-pick')}
+                    className="flex-1 min-w-0 px-2 py-1 rounded bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={pkCategory}
+                  onChange={(e) => setPkCategory(e.target.value)}
+                  placeholder="دسته‌بندی"
+                  className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                />
+                <input
+                  type="text"
+                  value={pkAuthor}
+                  onChange={(e) => setPkAuthor(e.target.value)}
+                  placeholder="نویسنده"
+                  className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                />
+                <input
+                  type="text"
+                  value={pkReadTime}
+                  onChange={(e) => setPkReadTime(e.target.value)}
+                  placeholder="زمان مطالعه"
+                  className="px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                />
+              </div>
+              <div className="flex gap-2">
+                <select
+                  value={pkImage}
+                  onChange={(e) => setPkImage(e.target.value)}
+                  className="flex-1 min-w-0 px-3 py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                >
+                  {IMAGE_OPTIONS.map((opt) => (
+                    <option key={opt.url} value={opt.url}>{opt.label}</option>
+                  ))}
+                  {!IMAGE_OPTIONS.some((o) => o.url === pkImage) && (
+                    <option value={pkImage}>تصویر اختصاصی کتابخانه</option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => openMediaPicker('image', (url) => setPkImage(url))}
+                  className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer shrink-0"
+                >
+                  کتابخانه
+                </button>
+              </div>
+              <textarea
+                rows={2}
+                value={pkSummary}
+                onChange={(e) => setPkSummary(e.target.value)}
+                placeholder="خلاصه کوتاه..."
+                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <textarea
+                rows={4}
+                value={pkContent}
+                onChange={(e) => setPkContent(e.target.value)}
+                placeholder="متن کامل مقاله..."
+                className="px-gutter-md py-2 rounded bg-light-surface-container-low dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <button
+                type="submit"
+                className="btn-sheen px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg cursor-pointer"
+              >
+                {editingPickId ? 'ذخیره تغییرات' : 'افزودن مقاله'}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Shared WordPress-Style Media Picker Modal */}
+      <MediaPickerModal
+        open={pickerState.open}
+        acceptType={pickerState.acceptType}
+        mediaItems={data.mediaItems || []}
+        onClose={() => setPickerState((s) => ({ ...s, open: false }))}
+        onSelect={(url) => pickerState.onPick(url)}
+        onAddMedia={onAddMedia}
+      />
     </div>
   );
 }

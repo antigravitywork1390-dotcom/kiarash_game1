@@ -10,14 +10,31 @@ import {
   type AppDataState,
   type Article,
   type AuraTone,
+  type EditorialPick,
   type GameItem,
   type MascotHeroSettings,
+  type MediaItem,
   type ReviewSpotlight,
+  type SiteChromeSettings,
   type ThemeSeoSettings,
+  type TrailerItem,
   type UpcomingShowcase,
 } from './data/initialData';
 import { clearSession, getSavedSession, saveSession } from './utils/auth';
 import { auth } from './lib/firebase';
+import {
+  deleteHostedMedia,
+  deleteMediaBlob,
+  extractIdbId,
+  fetchHostedMedia,
+} from './lib/mediaStorage';
+import {
+  matchArticleBySlug,
+  matchGameBySlug,
+  matchPickBySlug,
+  matchTrailerBySlug,
+  useAppRoute,
+} from './lib/routing';
 import {
   addSubscriberToFirestore,
   deleteArticleFromFirestore,
@@ -30,7 +47,21 @@ import {
   saveSiteConfigToFirestore,
   seedInitialContentToFirestore,
 } from './services/firestoreService';
+import { SiteLayout } from './components/SiteChrome';
 import { HomepageView } from './components/HomepageView';
+import {
+  ArticleDetailPage,
+  ArticlesArchivePage,
+  EditorDetailPage,
+  EditorsArchivePage,
+  GameDetailPage,
+  GamesArchivePage,
+  MascotLabPage,
+  NotFoundPage,
+  ReviewSpotlightPage,
+  TrailerDetailPage,
+  TrailersArchivePage,
+} from './components/PageViews';
 import { AdminCmsView } from './components/AdminCmsView';
 import { AdminLoginView } from './components/AdminLoginView';
 
@@ -79,6 +110,11 @@ function loadInitialData(): AppDataState {
         ...INITIAL_APP_STATE.reviewSpotlight,
         ...(parsed.reviewSpotlight || {}),
       },
+      siteChrome: {
+        ...INITIAL_APP_STATE.siteChrome,
+        ...(parsed.siteChrome || {}),
+      },
+      mediaItems: Array.isArray(parsed.mediaItems) ? parsed.mediaItems : [],
       articles: Array.isArray(parsed.articles) ? parsed.articles : INITIAL_APP_STATE.articles,
       games: Array.isArray(parsed.games) ? parsed.games : INITIAL_APP_STATE.games,
       trailers: Array.isArray(parsed.trailers) ? parsed.trailers : INITIAL_APP_STATE.trailers,
@@ -121,9 +157,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(getSavedSession);
-  const [view, setView] = useState<'home' | 'cms'>(() =>
-    typeof window !== 'undefined' && window.location.hash === '#cms' ? 'cms' : 'home',
-  );
+  const { route, navigate } = useAppRoute();
+  const view = route.name === 'cms' ? 'cms' : 'site';
 
   // Subscribe to Firebase Auth readiness and admin identity
   useEffect(() => {
@@ -148,15 +183,44 @@ export default function App() {
       if (!active) return;
 
       if (remote.articles || remote.games || remote.siteConfig) {
-        setData((prev) => ({
-          ...prev,
-          articles: remote.articles ?? prev.articles,
-          games: remote.games ?? prev.games,
-          mascotHero: remote.siteConfig?.mascotHero ?? prev.mascotHero,
-          themeSeo: remote.siteConfig?.themeSeo ?? prev.themeSeo,
-          upcomingShowcase: remote.siteConfig?.upcomingShowcase ?? prev.upcomingShowcase,
-          reviewSpotlight: remote.siteConfig?.reviewSpotlight ?? prev.reviewSpotlight,
-        }));
+        setData((prev) => {
+          const localArtById = new Map(prev.articles.map((a) => [a.id, a]));
+          const mergedArticles = remote.articles
+            ? remote.articles.map((ra) => {
+                const local = localArtById.get(ra.id);
+                if (!local) return ra;
+                return {
+                  ...ra,
+                  slug: local.slug ?? ra.slug,
+                  videoUrl: local.videoUrl ?? ra.videoUrl,
+                  videoCaption: local.videoCaption ?? ra.videoCaption,
+                };
+              })
+            : prev.articles;
+
+          const localGameById = new Map(prev.games.map((g) => [g.id, g]));
+          const mergedGames = remote.games
+            ? remote.games.map((rg) => {
+                const local = localGameById.get(rg.id);
+                return local?.slug ? { ...rg, slug: local.slug } : rg;
+              })
+            : prev.games;
+
+          return {
+            ...prev,
+            articles: mergedArticles,
+            games: mergedGames,
+            mascotHero: remote.siteConfig?.mascotHero ?? prev.mascotHero,
+            themeSeo: remote.siteConfig?.themeSeo ?? prev.themeSeo,
+            upcomingShowcase: remote.siteConfig?.upcomingShowcase
+              ? {
+                  ...prev.upcomingShowcase,
+                  ...remote.siteConfig.upcomingShowcase,
+                }
+              : prev.upcomingShowcase,
+            reviewSpotlight: remote.siteConfig?.reviewSpotlight ?? prev.reviewSpotlight,
+          };
+        });
       }
 
       if (isFirebaseAdmin) {
@@ -178,6 +242,23 @@ export default function App() {
       active = false;
     };
   }, [authReady, isFirebaseAdmin]);
+
+  // Sync host-uploaded media list from Express server
+  useEffect(() => {
+    let active = true;
+    void fetchHostedMedia().then((hosted) => {
+      if (!active || hosted.length === 0) return;
+      setData((prev) => {
+        const seen = new Set(prev.mediaItems.map((m) => m.url));
+        const additions = hosted.filter((h) => !seen.has(h.url));
+        if (additions.length === 0) return prev;
+        return { ...prev, mediaItems: [...additions, ...prev.mediaItems] };
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -203,12 +284,37 @@ export default function App() {
     }
   }, [data]);
 
-  // Sync SEO meta tags from CMS settings
+  // Sync SEO meta tags & page title dynamically per route
   useEffect(() => {
-    if (view === 'cms') {
+    const brand = data.siteChrome?.brandName || 'دنیای بازی';
+    if (route.name === 'cms') {
       document.title = isAuthenticated
-        ? 'پنل مدیریت محتوا | GAMING WORLD CMS'
-        : 'ورود به پنل مدیریت | GAMING WORLD CMS';
+        ? `پنل مدیریت محتوا | ${brand}`
+        : `ورود به پنل مدیریت | ${brand}`;
+    } else if (route.name === 'articles') {
+      document.title = `مقالات و اخبار | ${brand}`;
+    } else if (route.name === 'article-detail') {
+      const item = matchArticleBySlug(data.articles, route.slug);
+      document.title = item ? `${item.title} | ${brand}` : `مقاله | ${brand}`;
+    } else if (route.name === 'games') {
+      document.title = `کاتالوگ بازی‌ها | ${brand}`;
+    } else if (route.name === 'game-detail') {
+      const item = matchGameBySlug(data.games, route.slug);
+      document.title = item ? `${item.title} | ${brand}` : `بازی | ${brand}`;
+    } else if (route.name === 'trailers') {
+      document.title = `گالری تریلرها | ${brand}`;
+    } else if (route.name === 'trailer-detail') {
+      const item = matchTrailerBySlug(data.trailers, route.slug);
+      document.title = item ? `${item.title} | ${brand}` : `تریلر | ${brand}`;
+    } else if (route.name === 'reviews') {
+      document.title = `${data.reviewSpotlight.title} | ${brand}`;
+    } else if (route.name === 'editors') {
+      document.title = `انتخاب سردبیر | ${brand}`;
+    } else if (route.name === 'editor-detail') {
+      const item = matchPickBySlug(data.editorialPicks, route.slug);
+      document.title = item ? `${item.title} | ${brand}` : `انتخاب سردبیر | ${brand}`;
+    } else if (route.name === 'mascot') {
+      document.title = `کاراکتر سه‌بعدی | ${brand}`;
     } else {
       document.title = data.themeSeo.seoTitle;
     }
@@ -216,18 +322,18 @@ export default function App() {
     if (descMeta) {
       descMeta.setAttribute('content', data.themeSeo.seoDescription);
     }
-  }, [view, isAuthenticated, data.themeSeo.seoTitle, data.themeSeo.seoDescription]);
-
-  // Keep hash synchronized with view switch
-  useEffect(() => {
-    const onHashChange = () => {
-      if (window.location.hash === '#cms') {
-        setView('cms');
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [
+    route,
+    isAuthenticated,
+    data.articles,
+    data.games,
+    data.trailers,
+    data.editorialPicks,
+    data.reviewSpotlight.title,
+    data.siteChrome?.brandName,
+    data.themeSeo.seoTitle,
+    data.themeSeo.seoDescription,
+  ]);
 
   const syncSiteConfig = useCallback(
     (next: {
@@ -245,16 +351,12 @@ export default function App() {
   );
 
   const handleOpenCms = useCallback(() => {
-    setView('cms');
-    window.history.replaceState(null, '', '#cms');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+    navigate('/cms');
+  }, [navigate]);
 
   const handleBackToSite = useCallback(() => {
-    setView('home');
-    window.history.replaceState(null, '', '#hero');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+    navigate('/');
+  }, [navigate]);
 
   const handleLoginSuccess = useCallback((remember: boolean) => {
     saveSession(remember);
@@ -268,10 +370,8 @@ export default function App() {
     if (auth.currentUser) {
       void signOut(auth).catch(() => {});
     }
-    setView('home');
-    window.history.replaceState(null, '', '#hero');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+    navigate('/');
+  }, [navigate]);
 
   const handleToggleTheme = useCallback(() => {
     setIsDark((prev) => !prev);
@@ -461,10 +561,72 @@ export default function App() {
     setData((prev) => ({ ...prev, adminAuth }));
   }, []);
 
+  const handleAddTrailer = useCallback((trailer: Omit<TrailerItem, 'id'>) => {
+    const newTrailer: TrailerItem = { ...trailer, id: `tr-${Date.now()}` };
+    setData((prev) => ({ ...prev, trailers: [newTrailer, ...prev.trailers] }));
+  }, []);
+
+  const handleUpdateTrailer = useCallback((id: string, patch: Partial<TrailerItem>) => {
+    setData((prev) => ({
+      ...prev,
+      trailers: prev.trailers.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+    }));
+  }, []);
+
+  const handleDeleteTrailer = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      trailers: prev.trailers.filter((t) => t.id !== id),
+    }));
+  }, []);
+
+  const handleAddPick = useCallback((pick: Omit<EditorialPick, 'id'>) => {
+    const newPick: EditorialPick = { ...pick, id: `pick-${Date.now()}` };
+    setData((prev) => ({ ...prev, editorialPicks: [newPick, ...prev.editorialPicks] }));
+  }, []);
+
+  const handleUpdatePick = useCallback((id: string, patch: Partial<EditorialPick>) => {
+    setData((prev) => ({
+      ...prev,
+      editorialPicks: prev.editorialPicks.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    }));
+  }, []);
+
+  const handleDeletePick = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      editorialPicks: prev.editorialPicks.filter((p) => p.id !== id),
+    }));
+  }, []);
+
+  const handleUpdateSiteChrome = useCallback((siteChrome: SiteChromeSettings) => {
+    setData((prev) => ({ ...prev, siteChrome }));
+  }, []);
+
+  const handleAddMedia = useCallback((item: MediaItem) => {
+    setData((prev) => ({ ...prev, mediaItems: [item, ...prev.mediaItems] }));
+  }, []);
+
+  const handleDeleteMedia = useCallback((id: string) => {
+    const target = dataRef.current.mediaItems.find((m) => m.id === id);
+    const idbId = extractIdbId(target?.url);
+    if (idbId) {
+      void deleteMediaBlob(idbId);
+    }
+    if (target?.source === 'host' && auth.currentUser) {
+      void auth.currentUser.getIdToken().then((token) => deleteHostedMedia(target.id, token));
+    }
+    setData((prev) => ({
+      ...prev,
+      mediaItems: prev.mediaItems.filter((m) => m.id !== id),
+    }));
+  }, []);
+
   const handleResetDefaults = useCallback(() => {
     const nextState: AppDataState = {
       ...INITIAL_APP_STATE,
       adminAuth: dataRef.current.adminAuth,
+      mediaItems: dataRef.current.mediaItems,
     };
     setData(nextState);
     setIsDark(true);
@@ -504,6 +666,15 @@ export default function App() {
                 onUpdateMascotHero={handleUpdateMascotHero}
                 onUpdateThemeSeo={handleUpdateThemeSeo}
                 onUpdateAdminAuth={handleUpdateAdminAuth}
+                onAddTrailer={handleAddTrailer}
+                onUpdateTrailer={handleUpdateTrailer}
+                onDeleteTrailer={handleDeleteTrailer}
+                onAddPick={handleAddPick}
+                onUpdatePick={handleUpdatePick}
+                onDeletePick={handleDeletePick}
+                onUpdateSiteChrome={handleUpdateSiteChrome}
+                onAddMedia={handleAddMedia}
+                onDeleteMedia={handleDeleteMedia}
                 onResetDefaults={handleResetDefaults}
               />
             </motion.div>
@@ -526,20 +697,43 @@ export default function App() {
           )
         ) : (
           <motion.div
-            key="view-home"
+            key="view-site"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.2 }}
           >
-            <HomepageView
+            <SiteLayout
               data={data}
+              route={route}
               isDark={isDark}
               onToggleTheme={handleToggleTheme}
               onOpenCms={handleOpenCms}
-              onChangeAura={handleChangeAura}
               onSubscribe={handleSubscribe}
-            />
+            >
+              {route.name === 'home' && (
+                <HomepageView data={data} isDark={isDark} onChangeAura={handleChangeAura} />
+              )}
+              {route.name === 'articles' && <ArticlesArchivePage data={data} />}
+              {route.name === 'article-detail' && (
+                <ArticleDetailPage data={data} slug={route.slug} />
+              )}
+              {route.name === 'games' && <GamesArchivePage data={data} />}
+              {route.name === 'game-detail' && <GameDetailPage data={data} slug={route.slug} />}
+              {route.name === 'trailers' && <TrailersArchivePage data={data} />}
+              {route.name === 'trailer-detail' && (
+                <TrailerDetailPage data={data} slug={route.slug} />
+              )}
+              {route.name === 'reviews' && <ReviewSpotlightPage data={data} />}
+              {route.name === 'editors' && <EditorsArchivePage data={data} />}
+              {route.name === 'editor-detail' && (
+                <EditorDetailPage data={data} slug={route.slug} />
+              )}
+              {route.name === 'mascot' && (
+                <MascotLabPage data={data} onChangeAura={handleChangeAura} />
+              )}
+              {route.name === 'not-found' && <NotFoundPage path={route.path} />}
+            </SiteLayout>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,0 +1,982 @@
+import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  Clock,
+  Copy,
+  Gamepad2,
+  Link2,
+  Play,
+  Search,
+  User,
+  AlertCircle,
+  X,
+} from 'lucide-react';
+import {
+  INITIAL_APP_STATE,
+  type AppDataState,
+  type AuraTone,
+  type ContentCategory,
+  type GameGenreKey,
+} from '../data/initialData';
+import {
+  getAbsoluteUrl,
+  getArticleUrl,
+  getGameUrl,
+  getPickUrl,
+  getTrailerUrl,
+  matchArticleBySlug,
+  matchGameBySlug,
+  matchPickBySlug,
+  matchTrailerBySlug,
+  navigateTo,
+} from '../lib/routing';
+import { ResilientImage } from './ResilientImage';
+import { CustomVideoPlayer } from './CustomVideoPlayer';
+import { MascotStage, type MascotMotionMode } from './MascotStage';
+import { AnimatedSectionHeading, TiltCard } from './MotionPrimitives';
+
+function go(e: React.MouseEvent<HTMLAnchorElement>, path: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  navigateTo(path);
+}
+
+function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+  return (
+    <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6">
+      <a href="/" onClick={(e) => go(e, '/')} className="hover:text-light-primary dark:hover:text-dark-primary">
+        صفحه اصلی
+      </a>
+      {items.map((item, idx) => (
+        <span key={idx} className="inline-flex items-center gap-1.5">
+          <ChevronLeft className="w-3.5 h-3.5 opacity-60" />
+          {item.href ? (
+            <a
+              href={item.href}
+              onClick={(e) => go(e, item.href!)}
+              className="hover:text-light-primary dark:hover:text-dark-primary"
+            >
+              {item.label}
+            </a>
+          ) : (
+            <span className="text-light-on-surface dark:text-dark-on-surface font-bold line-clamp-1">
+              {item.label}
+            </span>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function CopyPermalinkButton({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  const fullUrl = getAbsoluteUrl(path);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+      <Link2 className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
+      <span
+        dir="ltr"
+        className="flex-1 min-w-0 truncate font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
+        title={fullUrl}
+      >
+        {fullUrl}
+      </span>
+      <button
+        type="button"
+        onClick={() => void handleCopy()}
+        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] cursor-pointer"
+      >
+        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+        <span>{copied ? 'کپی شد' : 'کپی لینک اختصاصی'}</span>
+      </button>
+    </div>
+  );
+}
+
+export function NotFoundPage({ path }: { path: string }) {
+  return (
+    <main className="max-w-3xl mx-auto px-4 sm:px-gutter-lg py-20 text-center flex flex-col items-center gap-5">
+      <span className="font-mono text-display-md text-light-primary dark:text-dark-primary">404</span>
+      <h1 className="font-display text-headline-lg">برگه مورد نظر پیدا نشد</h1>
+      <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        نشانی <span dir="ltr" className="font-mono">{path}</span> در سایت وجود ندارد یا جابه‌جا شده است.
+      </p>
+      <a
+        href="/"
+        onClick={(e) => go(e, '/')}
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg"
+      >
+        <ArrowRight className="w-4 h-4" />
+        <span>بازگشت به صفحه اصلی</span>
+      </a>
+    </main>
+  );
+}
+
+/* ==================== ARTICLES ARCHIVE ==================== */
+export function ArticlesArchivePage({ data }: { data: AppDataState }) {
+  const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<'all' | ContentCategory>('all');
+
+  const published = useMemo(
+    () => data.articles.filter((a) => a.status === 'published'),
+    [data.articles],
+  );
+  const categories = useMemo(
+    () => Array.from(new Set(published.map((a) => a.category))),
+    [published],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return published.filter((a) => {
+      const matchCat = category === 'all' || a.category === category;
+      const matchQ =
+        !q ||
+        a.title.toLowerCase().includes(q) ||
+        a.summary.toLowerCase().includes(q) ||
+        a.author.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+  }, [published, query, category]);
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
+      <Breadcrumb items={[{ label: 'مقالات و اخبار' }]} />
+      <div className="flex flex-col gap-5 mb-8">
+        <AnimatedSectionHeading kicker="ARTICLES ARCHIVE" title={chrome.newsHeading} />
+        <CopyPermalinkButton path="/articles" />
+
+        <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <div className="relative">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="جستجو در عنوان، خلاصه یا نویسنده مقالات..."
+              className="w-full min-h-[44px] pr-10 pl-10 py-2.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+            />
+            <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none" />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCategory('all')}
+              className={`px-4 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
+                category === 'all'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+              }`}
+            >
+              همه ({published.length})
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-4 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
+                  category === cat
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                    : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="p-12 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-center">
+          مقاله‌ای با این فیلتر پیدا نشد.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+          {filtered.map((art) => {
+            const href = getArticleUrl(art);
+            return (
+              <a
+                key={art.id}
+                href={href}
+                onClick={(e) => go(e, href)}
+                className="block h-full group"
+              >
+                <TiltCard
+                  maxTilt={5}
+                  className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between hover:border-light-primary dark:hover:border-dark-primary transition-colors shadow-sm"
+                >
+                  <div className="relative aspect-[616/353] w-full overflow-hidden img-frame-sheen">
+                    <ResilientImage
+                      src={art.image}
+                      alt={art.title}
+                      className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                    />
+                    <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-light-surface/95 dark:bg-dark-surface/95 text-light-primary dark:text-dark-primary font-label text-[12px]">
+                      {art.category}
+                    </span>
+                    {art.videoUrl && (
+                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-dark-primary/95 text-dark-on-primary font-label text-[11px] inline-flex items-center gap-1 shadow">
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>ویدیو</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-gutter-md flex flex-col gap-2 flex-1">
+                    <div className="flex items-center gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span>{art.date}</span>
+                      <span>•</span>
+                      <span>{art.readTime}</span>
+                    </div>
+                    <h2 className="font-title text-title-lg line-clamp-2 group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
+                      {art.title}
+                    </h2>
+                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
+                      {art.summary}
+                    </p>
+                  </div>
+                </TiltCard>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}
+
+/* ==================== ARTICLE DETAIL PAGE ==================== */
+export function ArticleDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+  const article = matchArticleBySlug(data.articles, slug);
+  if (!article) return <NotFoundPage path={`/articles/${slug}`} />;
+
+  const url = getArticleUrl(article);
+  const related = data.articles
+    .filter((a) => a.id !== article.id && a.status === 'published')
+    .slice(0, 3);
+
+  return (
+    <main className="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
+      <Breadcrumb items={[{ label: 'مقالات', href: '/articles' }, { label: article.title }]} />
+
+      <div className="flex flex-col gap-4">
+        <span className="self-start px-3 py-1 rounded-full bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-label-sm">
+          {article.category}
+        </span>
+        <h1 className="font-display text-display-lg-mobile md:text-display-lg text-balance">
+          {article.title}
+        </h1>
+        <div className="flex flex-wrap items-center gap-4 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="w-4 h-4" />
+            {article.date}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="w-4 h-4" />
+            زمان مطالعه: {article.readTime}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <User className="w-4 h-4" />
+            {article.author}
+          </span>
+        </div>
+        <CopyPermalinkButton path={url} />
+      </div>
+
+      {article.videoUrl ? (
+        <CustomVideoPlayer
+          videoUrl={article.videoUrl}
+          posterUrl={article.image}
+          title={article.title}
+          caption={article.videoCaption}
+          tag="ویدیوی اختصاصی مقاله"
+        />
+      ) : (
+        <div className="aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-md">
+          <ResilientImage
+            src={article.image}
+            alt={article.title}
+            motionVariant="pan-right"
+            className="w-full h-full object-cover object-center"
+          />
+        </div>
+      )}
+
+      <p className="font-title text-title-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface">
+        {article.summary}
+      </p>
+
+      <article className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {article.content.split('\n\n').map((para, idx) => (
+          <motion.p
+            key={idx}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.06 }}
+          >
+            {para}
+          </motion.p>
+        ))}
+      </article>
+
+      <div className="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
+        <a
+          href="/articles"
+          onClick={(e) => go(e, '/articles')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary dark:hover:border-dark-primary"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>مشاهده همه مقالات</span>
+        </a>
+      </div>
+
+      {related.length > 0 && (
+        <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 className="font-headline text-headline-md">مطالب مرتبط</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {related.map((item) => {
+              const rHref = getArticleUrl(item);
+              return (
+                <a
+                  key={item.id}
+                  href={rHref}
+                  onClick={(e) => go(e, rHref)}
+                  className="group rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+                >
+                  <div className="aspect-[616/353] overflow-hidden">
+                    <ResilientImage
+                      src={item.image}
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-3">
+                    <span className="font-label text-[11px] text-light-primary dark:text-dark-primary">
+                      {item.category}
+                    </span>
+                    <h3 className="font-title text-title-md line-clamp-2 mt-1">{item.title}</h3>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+/* ==================== GAMES ARCHIVE ==================== */
+const GENRE_FILTERS: { key: 'all' | GameGenreKey; label: string }[] = [
+  { key: 'all', label: 'همه ژانرها' },
+  { key: 'rpg', label: 'نقش‌آفرینی' },
+  { key: 'scifi', label: 'علمی‌تخیلی' },
+  { key: 'racing', label: 'مسابقه‌ای' },
+  { key: 'indie', label: 'مستقل' },
+];
+
+export function GamesArchivePage({ data }: { data: AppDataState }) {
+  const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  const [searchQuery, setSearchQuery] = useState('');
+  const [platformFilter, setPlatformFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'score' | 'newest'>('score');
+  const [genreFilter, setGenreFilter] = useState<'all' | GameGenreKey>('all');
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...data.games]
+      .filter((g) => {
+        const matchQ =
+          !q ||
+          g.title.toLowerCase().includes(q) ||
+          g.englishTitle.toLowerCase().includes(q) ||
+          g.genreLabel.toLowerCase().includes(q);
+        const matchG = genreFilter === 'all' || g.genre === genreFilter;
+        const matchP = platformFilter === 'all' || g.platforms.includes(platformFilter);
+        return matchQ && matchG && matchP;
+      })
+      .sort((a, b) => (sortBy === 'score' ? b.score - a.score : b.releaseOrder - a.releaseOrder));
+  }, [data.games, searchQuery, platformFilter, genreFilter, sortBy]);
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
+      <Breadcrumb items={[{ label: 'بازی‌ها' }]} />
+      <div className="flex flex-col gap-5 mb-8">
+        <AnimatedSectionHeading kicker="GAMES CATALOG" title={chrome.explorerHeading} />
+        <CopyPermalinkButton path="/games" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-6 relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="جستجوی نام بازی (فارسی یا انگلیسی)..."
+                className="w-full min-h-[44px] pr-10 pl-4 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+              />
+              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none" />
+            </div>
+            <select
+              value={platformFilter}
+              onChange={(e) => setPlatformFilter(e.target.value)}
+              className="md:col-span-3 min-h-[44px] px-3 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+            >
+              <option value="all">همه پلتفرم‌ها</option>
+              <option value="PS5">PlayStation (PS5)</option>
+              <option value="Xbox">Xbox Series X|S</option>
+              <option value="Steam">Steam (PC)</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'score' | 'newest')}
+              className="md:col-span-3 min-h-[44px] px-3 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+            >
+              <option value="score">بالاترین امتیاز</option>
+              <option value="newest">جدیدترین انتشار</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {GENRE_FILTERS.map((gf) => (
+              <button
+                key={gf.key}
+                type="button"
+                onClick={() => setGenreFilter(gf.key)}
+                className={`px-4 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
+                  genreFilter === gf.key
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                    : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                }`}
+              >
+                {gf.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        {filtered.map((game) => {
+          const href = getGameUrl(game);
+          return (
+            <a key={game.id} href={href} onClick={(e) => go(e, href)} className="block h-full group">
+              <TiltCard
+                maxTilt={6}
+                className="h-full rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+              >
+                <div className="relative aspect-[616/353] w-full overflow-hidden img-frame-sheen">
+                  <ResilientImage
+                    src={game.image}
+                    alt={game.title}
+                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                  />
+                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-light-surface/95 dark:bg-dark-surface/90 font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums">
+                    {game.score.toFixed(1)}
+                  </span>
+                </div>
+                <div className="p-gutter-md flex flex-col gap-1.5">
+                  <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+                    {game.genreLabel}
+                  </span>
+                  <h2 className="font-title text-title-md group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
+                    {game.shortTitle}
+                  </h2>
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {game.platformText}
+                  </span>
+                </div>
+              </TiltCard>
+            </a>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+/* ==================== GAME DETAIL PAGE ==================== */
+export function GameDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+  const game = matchGameBySlug(data.games, slug);
+  if (!game) return <NotFoundPage path={`/games/${slug}`} />;
+
+  const url = getGameUrl(game);
+  const related = data.games.filter((g) => g.id !== game.id).slice(0, 4);
+
+  return (
+    <main className="max-w-5xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
+      <Breadcrumb items={[{ label: 'بازی‌ها', href: '/games' }, { label: game.title }]} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="lg:col-span-7 aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-lg">
+          <ResilientImage
+            src={game.image}
+            alt={game.title}
+            motionVariant="breathe"
+            className="w-full h-full object-cover object-center"
+          />
+        </div>
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <span className="self-start px-3 py-1 rounded-full bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-label-sm">
+            {game.genreLabel}
+          </span>
+          <h1 className="font-display text-headline-lg md:text-display-lg">{game.title}</h1>
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-display-xl-mobile text-light-primary dark:text-dark-primary tabular-nums leading-none">
+              {game.score.toFixed(1)}
+            </span>
+            <span className="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              / 10
+            </span>
+          </div>
+          <div className="w-full h-3 rounded-full bg-light-surface-container dark:bg-dark-surface-container-highest overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, game.score * 10)}%` }}
+              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
+            />
+          </div>
+          <div className="space-y-2 p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">پلتفرم‌ها</span>
+              <span className="font-mono">{game.platformText}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">سازنده</span>
+              <span className="font-mono">{game.developer}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">تاریخ انتشار</span>
+              <span>{game.releaseDate}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <CopyPermalinkButton path={url} />
+
+      <section className="p-6 sm:p-8 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+        <h2 className="font-headline text-headline-md flex items-center gap-2">
+          <Gamepad2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+          <span>معرفی و بررسی تخصصی</span>
+        </h2>
+        <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+          {game.summary}
+        </p>
+        <p className="font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {game.fullReview}
+        </p>
+      </section>
+
+      <div className="flex">
+        <a
+          href="/games"
+          onClick={(e) => go(e, '/games')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary dark:hover:border-dark-primary"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>بازگشت به فهرست بازی‌ها</span>
+        </a>
+      </div>
+
+      {related.length > 0 && (
+        <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <h2 className="font-headline text-headline-md">بازی‌های مشابه</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {related.map((rg) => {
+              const rHref = getGameUrl(rg);
+              return (
+                <a
+                  key={rg.id}
+                  href={rHref}
+                  onClick={(e) => go(e, rHref)}
+                  className="group rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+                >
+                  <div className="aspect-[616/353] overflow-hidden">
+                    <ResilientImage
+                      src={rg.image}
+                      alt={rg.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <h3 className="font-title text-title-md truncate">{rg.shortTitle}</h3>
+                    <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary shrink-0">
+                      {rg.score.toFixed(1)}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+/* ==================== TRAILERS ARCHIVE & DETAIL ==================== */
+export function TrailersArchivePage({ data }: { data: AppDataState }) {
+  const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
+      <Breadcrumb items={[{ label: 'تریلرها' }]} />
+      <AnimatedSectionHeading kicker="TRAILERS GALLERY" title={chrome.trailersHeading} />
+      <CopyPermalinkButton path="/trailers" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+        {data.trailers.map((tr) => {
+          const href = getTrailerUrl(tr);
+          return (
+            <a key={tr.id} href={href} onClick={(e) => go(e, href)} className="group block">
+              <TiltCard
+                maxTilt={5}
+                className="h-full rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden hover:border-light-primary dark:hover:border-dark-primary"
+              >
+                <div className="relative aspect-video overflow-hidden">
+                  <ResilientImage
+                    src={tr.image}
+                    alt={tr.title}
+                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 flex items-center justify-center transition-colors">
+                    <span className="w-14 h-14 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-lg">
+                      <Play className="w-6 h-6 fill-current mr-[-2px]" />
+                    </span>
+                  </div>
+                </div>
+                <div className="p-gutter-md flex flex-col gap-1">
+                  <h2 className="font-title text-title-md">{tr.title}</h2>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {tr.duration} • {tr.tag}
+                  </span>
+                </div>
+              </TiltCard>
+            </a>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+export function TrailerDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+  const trailer = matchTrailerBySlug(data.trailers, slug);
+  const [seekSignal, setSeekSignal] = useState<{ timePct: number; nonce: number } | null>(null);
+  if (!trailer) return <NotFoundPage path={`/trailers/${slug}`} />;
+
+  const url = getTrailerUrl(trailer);
+  const others = data.trailers.filter((t) => t.id !== trailer.id);
+
+  return (
+    <main className="max-w-5xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
+      <Breadcrumb items={[{ label: 'تریلرها', href: '/trailers' }, { label: trailer.title }]} />
+      <h1 className="font-display text-display-lg-mobile md:text-display-lg">{trailer.title}</h1>
+      <CopyPermalinkButton path={url} />
+      <CustomVideoPlayer
+        videoUrl={trailer.videoUrl}
+        posterUrl={trailer.image}
+        title={trailer.title}
+        tag={trailer.tag}
+        fallbackDurationSeconds={trailer.durationSeconds}
+        fallbackDurationLabel={trailer.duration}
+        externalSeekSignal={seekSignal}
+        autoStart
+      />
+      <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {trailer.summary}
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+        {trailer.chapters.map((ch, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() =>
+              setSeekSignal((prev) => ({
+                timePct: idx === 0 ? 0 : idx === 1 ? 40 : 75,
+                nonce: (prev?.nonce ?? 0) + 1,
+              }))
+            }
+            className="text-right p-3.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
+          >
+            <span className="block font-mono text-label-sm text-light-primary dark:text-dark-primary">
+              {ch.time}
+            </span>
+            <span className="font-label text-label-sm">{ch.label}</span>
+          </button>
+        ))}
+      </div>
+      {others.length > 0 && (
+        <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+          <h2 className="font-headline text-headline-md">سایر تریلرها</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {others.map((ot) => {
+              const oHref = getTrailerUrl(ot);
+              return (
+                <a
+                  key={ot.id}
+                  href={oHref}
+                  onClick={(e) => go(e, oHref)}
+                  className="group rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary"
+                >
+                  <div className="aspect-video overflow-hidden">
+                    <ResilientImage src={ot.image} alt={ot.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  </div>
+                  <div className="p-3">
+                    <h3 className="font-title text-title-md">{ot.title}</h3>
+                    <span className="font-mono text-[12px] text-light-on-surface-variant">{ot.duration}</span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+/* ==================== SPOTLIGHT REVIEW PAGE ==================== */
+export function ReviewSpotlightPage({ data }: { data: AppDataState }) {
+  const review = data.reviewSpotlight;
+  return (
+    <main className="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
+      <Breadcrumb items={[{ label: 'نقد و بررسی تخصصی' }]} />
+      <h1 className="font-display text-display-lg-mobile md:text-display-lg">{review.title}</h1>
+      <CopyPermalinkButton path="/reviews" />
+      <div className="relative aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-lg">
+        <ResilientImage src={review.image} alt={review.title} motionVariant="pan-left" className="w-full h-full object-cover" />
+        <div className="absolute bottom-4 right-4 px-5 py-3 rounded-xl bg-light-surface/95 dark:bg-dark-surface/95 border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-4">
+          <span className="font-display text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
+            {review.score.toFixed(1)}
+          </span>
+          <div>
+            <span className="block font-label text-label-lg">{review.verdict}</span>
+            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              منتقد: {review.critic}
+            </span>
+          </div>
+        </div>
+      </div>
+      <p className="font-title text-title-lg leading-relaxed">{review.summary}</p>
+      <div className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {review.fullText.split('\n\n').map((para, idx) => (
+          <p key={idx}>{para}</p>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <span className="font-label text-label-lg text-light-secondary dark:text-dark-primary flex items-center gap-2 mb-3">
+            <CheckCircle2 className="w-5 h-5" />
+            نقاط قوت
+          </span>
+          <ul className="space-y-2 font-body text-body-md">
+            {review.pros.map((pro, i) => (
+              <li key={i}>• {pro}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <span className="font-label text-label-lg text-light-error dark:text-dark-error flex items-center gap-2 mb-3">
+            <AlertCircle className="w-5 h-5" />
+            نقاط ضعف
+          </span>
+          <ul className="space-y-2 font-body text-body-md">
+            {review.cons.map((con, i) => (
+              <li key={i}>• {con}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* ==================== EDITORS CHOICE ARCHIVE & DETAIL ==================== */
+export function EditorsArchivePage({ data }: { data: AppDataState }) {
+  const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
+      <Breadcrumb items={[{ label: 'انتخاب سردبیر' }]} />
+      <AnimatedSectionHeading kicker="EDITOR'S CHOICE" title={chrome.editorsHeading} />
+      <CopyPermalinkButton path="/editors-choice" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+        {data.editorialPicks.map((pick) => {
+          const href = getPickUrl(pick);
+          return (
+            <a key={pick.id} href={href} onClick={(e) => go(e, href)} className="group block h-full">
+              <TiltCard
+                maxTilt={5}
+                className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col hover:border-light-primary dark:hover:border-dark-primary"
+              >
+                <div className="aspect-[616/353] overflow-hidden">
+                  <ResilientImage src={pick.image} alt={pick.title} className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500" />
+                </div>
+                <div className="p-gutter-lg flex flex-col gap-2">
+                  <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
+                    {pick.category}
+                  </span>
+                  <h2 className="font-title text-title-lg">{pick.title}</h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {pick.summary}
+                  </p>
+                </div>
+              </TiltCard>
+            </a>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+export function EditorDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+  const pick = matchPickBySlug(data.editorialPicks, slug);
+  if (!pick) return <NotFoundPage path={`/editors-choice/${slug}`} />;
+  const url = getPickUrl(pick);
+  return (
+    <main className="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
+      <Breadcrumb items={[{ label: 'انتخاب سردبیر', href: '/editors-choice' }, { label: pick.title }]} />
+      <span className="self-start px-3 py-1 rounded-full bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-label-sm">
+        {pick.category}
+      </span>
+      <h1 className="font-display text-display-lg-mobile md:text-display-lg">{pick.title}</h1>
+      <div className="flex flex-wrap items-center gap-3 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span>نویسنده: {pick.author}</span>
+        <span>·</span>
+        <span>زمان مطالعه: {pick.readTime}</span>
+      </div>
+      <CopyPermalinkButton path={url} />
+      <div className="aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-md">
+        <ResilientImage src={pick.image} alt={pick.title} motionVariant="drift" className="w-full h-full object-cover" />
+      </div>
+      <p className="font-title text-title-lg leading-relaxed">{pick.summary}</p>
+      <div className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {pick.content.split('\n\n').map((para, idx) => (
+          <p key={idx}>{para}</p>
+        ))}
+      </div>
+      <a
+        href="/editors-choice"
+        onClick={(e) => go(e, '/editors-choice')}
+        className="w-fit inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm"
+      >
+        <ArrowRight className="w-4 h-4" />
+        <span>بازگشت به انتخاب سردبیر</span>
+      </a>
+    </main>
+  );
+}
+
+/* ==================== MASCOT STUDIO PAGE ==================== */
+const MOTION_PRESETS: { key: MascotMotionMode; label: string }[] = [
+  { key: 'float', label: 'شناور آرام' },
+  { key: 'energy', label: 'پالس انرژی' },
+  { key: 'orbit', label: 'چرخشی سه‌بعدی' },
+  { key: 'bounce', label: 'جهش تعاملی' },
+];
+
+export function MascotLabPage({
+  data,
+  onChangeAura,
+}: {
+  data: AppDataState;
+  onChangeAura: (tone: AuraTone) => void;
+}) {
+  const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  const [mode, setMode] = useState<MascotMotionMode>('float');
+
+  return (
+    <main className="max-w-6xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-6">
+      <Breadcrumb items={[{ label: 'کاراکتر سه‌بعدی' }]} />
+      <CopyPermalinkButton path="/mascot" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div className="lg:col-span-6 flex flex-col gap-5">
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg">
+            {chrome.mascotHeading}
+          </h1>
+          <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            روی کاراکتر کلیک کنید تا حرکت سه‌بعدی اجرا شود و از گزینه‌های زیر نورپردازی و نوع انیمیشن را تغییر دهید.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => onChangeAura('primary')}
+              className={`px-4 py-2 rounded-xl font-label text-label-sm cursor-pointer ${
+                data.mascotHero.auraTone === 'primary'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  : 'bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+              }`}
+            >
+              نورپردازی اصلی
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeAura('tertiary')}
+              className={`px-4 py-2 rounded-xl font-label text-label-sm cursor-pointer ${
+                data.mascotHero.auraTone === 'tertiary'
+                  ? 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container'
+                  : 'bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+              }`}
+            >
+              نورپردازی گرم / بنفش
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {MOTION_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setMode(p.key)}
+                className={`px-4 py-2 rounded-xl font-label text-label-sm cursor-pointer ${
+                  mode === p.key
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                    : 'bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="lg:col-span-6">
+          <MascotStage
+            floatingIdle={data.mascotHero.floatingIdle}
+            mouseParallax={data.mascotHero.mouseParallax}
+            themeLighting={data.mascotHero.themeLighting}
+            auraTone={data.mascotHero.auraTone}
+            motionMode={mode}
+            size="lab"
+            showHintBadge
+          />
+        </div>
+      </div>
+    </main>
+  );
+}

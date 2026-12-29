@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Gamepad2 } from 'lucide-react';
+import { useResolvedMedia } from '../lib/mediaStorage';
 
 export type ImageMotionVariant =
   | 'none'
@@ -42,18 +43,29 @@ export function ResilientImage({
   fetchPriority,
 }: ResilientImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
+  const resolvedSrc = useResolvedMedia(src);
+  const isResolvingIdb = Boolean(src && src.startsWith('idb://') && !resolvedSrc);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
     // If the browser already finished decoding a cached image or failed, sync state right away
     const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth === 0 && src) {
+    if (el && el.complete && el.naturalWidth === 0 && resolvedSrc) {
       setFailed(true);
     }
-  }, [src]);
+  }, [resolvedSrc]);
 
-  if (failed || !src) {
+  if (isResolvingIdb) {
+    return (
+      <div
+        className={`animate-pulse bg-light-surface-container dark:bg-dark-surface-container ${className}`}
+        aria-label={alt}
+      />
+    );
+  }
+
+  if (failed || !resolvedSrc) {
     if (transparentFallback) {
       return (
         <div
@@ -86,7 +98,7 @@ export function ResilientImage({
   return (
     <img
       ref={imgRef}
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading={loading}
       decoding="async"

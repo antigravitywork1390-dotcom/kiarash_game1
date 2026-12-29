@@ -63,6 +63,7 @@ export type AuraTone = 'primary' | 'tertiary';
 
 export interface Article {
   id: string;
+  slug?: string;
   title: string;
   shortTitle?: string;
   summary: string;
@@ -73,6 +74,8 @@ export interface Article {
   readTime: string;
   author: string;
   image: string;
+  videoUrl?: string;
+  videoCaption?: string;
   status: ContentStatus;
   featuredLead?: boolean;
   tone?: 'default' | 'secondary' | 'tertiary';
@@ -80,6 +83,7 @@ export interface Article {
 
 export interface GameItem {
   id: string;
+  slug?: string;
   title: string;
   englishTitle: string;
   shortTitle: string;
@@ -99,12 +103,14 @@ export interface GameItem {
 
 export interface TrailerItem {
   id: string;
+  slug?: string;
   title: string;
   duration: string;
   durationSeconds: number;
   tag: string;
   summary: string;
   image: string;
+  videoUrl?: string;
   chapters: { time: string; label: string }[];
 }
 
@@ -123,6 +129,7 @@ export interface ReviewSpotlight {
 
 export interface EditorialPick {
   id: string;
+  slug?: string;
   category: string;
   title: string;
   summary: string;
@@ -161,7 +168,41 @@ export interface UpcomingShowcase {
   badge: string;
   platforms: string;
   releaseDate: string;
+  targetDateIso?: string;
   image: string;
+}
+
+export interface MediaItem {
+  id: string;
+  name: string;
+  type: 'image' | 'video';
+  source: 'host' | 'upload' | 'url';
+  url: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  createdAt: string;
+}
+
+export interface SiteChromeSettings {
+  brandName: string;
+  brandSubtitle: string;
+  issueBadgeDark: string;
+  issueBadgeLight: string;
+  issueCode: string;
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+  marqueeItems: string[];
+  newsHeading: string;
+  featuredHeading: string;
+  explorerHeading: string;
+  reviewsHeading: string;
+  trailersHeading: string;
+  mascotHeading: string;
+  editorsHeading: string;
+  footerDescription: string;
+  newsletterTitle: string;
+  newsletterDescription: string;
+  copyrightText: string;
 }
 
 export interface AppDataState {
@@ -173,6 +214,8 @@ export interface AppDataState {
   editorialPicks: EditorialPick[];
   mascotHero: MascotHeroSettings;
   themeSeo: ThemeSeoSettings;
+  siteChrome: SiteChromeSettings;
+  mediaItems: MediaItem[];
   adminAuth: AdminAuthSettings;
   subscribers: string[];
 }
@@ -488,6 +531,7 @@ export const INITIAL_APP_STATE: AppDataState = {
     badge: 'ویژه‌نامه اکشن نسل نهم',
     platforms: 'PS5 • Xbox Series X • Steam',
     releaseDate: 'پاییز و زمستان ۱۴۰۵',
+    targetDateIso: '2027-02-09T18:00:00Z',
     image: IMAGES.upcomingShowcase,
   },
   editorialPicks: [
@@ -542,6 +586,40 @@ export const INITIAL_APP_STATE: AppDataState = {
     seoDescription:
       'مجله تخصصی بازی‌های ویدیویی با پوشش اخبار، بررسی‌ها و تریلرهای رسمی بازی‌های PlayStation 5، Xbox و Steam.',
   },
+  siteChrome: {
+    brandName: 'دنیای بازی',
+    brandSubtitle: 'GAMING WORLD',
+    issueBadgeDark: 'نسخه تعاملی ۲۰۲۶',
+    issueBadgeLight: 'نسخه تحریریه روشن ۲۰۲۶',
+    issueCode: 'ISSUE #148 // PERSIAN EDITION',
+    heroPrimaryCta: 'کشف دنیای بازی',
+    heroSecondaryCta: 'تماشای تریلر ویژه',
+    marqueeItems: [
+      'Elden Ring — امتیاز ۹.۶',
+      'God of War Ragnarök — PS5 & Steam',
+      'Forza Horizon 5 — Xbox, Steam & PS5',
+      'Cyberpunk 2077 — نسل نهم',
+      'Ghost of Tsushima — PS5 & Steam',
+      'DOOM: The Dark Ages — اکشن مورد انتظار',
+      'Hollow Knight — مستقل برتر',
+      'Hades II — ویژه استیم',
+      'Starfield — Xbox & Steam',
+    ],
+    newsHeading: 'آخرین اخبار و گزارش‌ها',
+    featuredHeading: 'بازی‌های برگزیده فصل',
+    explorerHeading: 'کاوشگر هوشمند بازی‌ها',
+    reviewsHeading: 'نقد و بررسی تخصصی',
+    trailersHeading: 'گالری تریلرهای سینمایی',
+    mascotHeading: 'همراه تعاملی شما در دنیای بازی',
+    editorsHeading: 'انتخاب سردبیر',
+    footerDescription:
+      'مجله تخصصی بازی‌های ویدیویی، بررسی‌های عمیق، تریلرهای سینمایی و روایت تعاملی برای گیمرهای فارسی‌زبان.',
+    newsletterTitle: 'خبرنامه هفتگی',
+    newsletterDescription:
+      'مهم‌ترین اخبار، بررسی‌ها و تاریخ انتشار بازی‌های جدید را مستقیم در ایمیل خود دریافت کنید.',
+    copyrightText: '© ۱۴۰۵ مجله دنیای بازی — تمامی حقوق محفوظ است.',
+  },
+  mediaItems: [],
   adminAuth: {
     username: 'admin',
     passwordHash: '',

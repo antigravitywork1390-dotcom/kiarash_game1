@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Article, EditorialPick, GameItem, TrailerItem } from '../data/initialData';
+
+export type AppRoute =
+  | { name: 'home' }
+  | { name: 'articles' }
+  | { name: 'article-detail'; slug: string }
+  | { name: 'games' }
+  | { name: 'game-detail'; slug: string }
+  | { name: 'trailers' }
+  | { name: 'trailer-detail'; slug: string }
+  | { name: 'reviews' }
+  | { name: 'editors' }
+  | { name: 'editor-detail'; slug: string }
+  | { name: 'mascot' }
+  | { name: 'cms' }
+  | { name: 'not-found'; path: string };
+
+const NAV_EVENT = 'gw:navigate';
+
+/**
+ * Generates a clean, stable, URL-safe slug supporting both English and Persian text.
+ */
+export function makeSlug(input?: string, fallbackId = 'item'): string {
+  const raw = (input || '').trim();
+  if (!raw) return fallbackId;
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[\u200c\u200f\u200e]+/g, '-') // ZWNJ / bidi -> hyphen
+    .replace(/[^a-z0-9\u0600-\u06ff\s-]+/g, '')
+    .trim()
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return cleaned || fallbackId;
+}
+
+export function getArticleSlug(article: Pick<Article, 'id' | 'slug' | 'title'>): string {
+  return article.slug ? makeSlug(article.slug, article.id) : makeSlug(article.title, article.id);
+}
+
+export function getGameSlug(game: Pick<GameItem, 'id' | 'slug' | 'englishTitle' | 'title'>): string {
+  return game.slug
+    ? makeSlug(game.slug, game.id)
+    : makeSlug(game.englishTitle || game.title, game.id);
+}
+
+export function getTrailerSlug(trailer: Pick<TrailerItem, 'id' | 'slug' | 'title'>): string {
+  return trailer.slug ? makeSlug(trailer.slug, trailer.id) : makeSlug(trailer.title, trailer.id);
+}
+
+export function getPickSlug(pick: Pick<EditorialPick, 'id' | 'slug' | 'title'>): string {
+  return pick.slug ? makeSlug(pick.slug, pick.id) : makeSlug(pick.title, pick.id);
+}
+
+export function encodePathSegment(slug: string): string {
+  return encodeURIComponent(slug);
+}
+
+export function getArticleUrl(article: Pick<Article, 'id' | 'slug' | 'title'>): string {
+  return `/articles/${encodePathSegment(getArticleSlug(article))}`;
+}
+
+export function getGameUrl(game: Pick<GameItem, 'id' | 'slug' | 'englishTitle' | 'title'>): string {
+  return `/games/${encodePathSegment(getGameSlug(game))}`;
+}
+
+export function getTrailerUrl(trailer: Pick<TrailerItem, 'id' | 'slug' | 'title'>): string {
+  return `/trailers/${encodePathSegment(getTrailerSlug(trailer))}`;
+}
+
+export function getPickUrl(pick: Pick<EditorialPick, 'id' | 'slug' | 'title'>): string {
+  return `/editors-choice/${encodePathSegment(getPickSlug(pick))}`;
+}
+
+export function getAbsoluteUrl(pathname: string): string {
+  if (typeof window === 'undefined') return pathname;
+  return `${window.location.origin}${pathname}`;
+}
+
+export function parseRoute(pathname: string, hash = ''): AppRoute {
+  // Backward compatibility with legacy #cms links
+  if (hash === '#cms') return { name: 'cms' };
+
+  const normalized = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (normalized === '/') return { name: 'home' };
+  if (normalized === '/cms' || normalized === '/admin') return { name: 'cms' };
+  if (normalized === '/articles' || normalized === '/news') return { name: 'articles' };
+  if (normalized === '/games') return { name: 'games' };
+  if (normalized === '/trailers') return { name: 'trailers' };
+  if (normalized === '/reviews') return { name: 'reviews' };
+  if (normalized === '/editors-choice' || normalized === '/editors') return { name: 'editors' };
+  if (normalized === '/mascot') return { name: 'mascot' };
+
+  const safeDecode = (val: string) => {
+    try {
+      return decodeURIComponent(val);
+    } catch {
+      return val;
+    }
+  };
+
+  if (normalized.startsWith('/articles/')) {
+    const slug = safeDecode(normalized.slice('/articles/'.length));
+    if (slug) return { name: 'article-detail', slug };
+  }
+  if (normalized.startsWith('/news/')) {
+    const slug = safeDecode(normalized.slice('/news/'.length));
+    if (slug) return { name: 'article-detail', slug };
+  }
+  if (normalized.startsWith('/games/')) {
+    const slug = safeDecode(normalized.slice('/games/'.length));
+    if (slug) return { name: 'game-detail', slug };
+  }
+  if (normalized.startsWith('/trailers/')) {
+    const slug = safeDecode(normalized.slice('/trailers/'.length));
+    if (slug) return { name: 'trailer-detail', slug };
+  }
+  if (normalized.startsWith('/editors-choice/')) {
+    const slug = safeDecode(normalized.slice('/editors-choice/'.length));
+    if (slug) return { name: 'editor-detail', slug };
+  }
+
+  return { name: 'not-found', path: normalized };
+}
+
+export function navigateTo(path: string, options?: { replace?: boolean }) {
+  if (typeof window === 'undefined') return;
+  const target = path.startsWith('/') ? path : `/${path}`;
+  if (options?.replace) {
+    window.history.replaceState(null, '', target);
+  } else if (window.location.pathname !== target || window.location.hash) {
+    window.history.pushState(null, '', target);
+  }
+  window.dispatchEvent(new Event(NAV_EVENT));
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+export function useAppRoute() {
+  const readCurrent = () =>
+    typeof window === 'undefined'
+      ? ({ name: 'home' } as AppRoute)
+      : parseRoute(window.location.pathname, window.location.hash);
+
+  const [route, setRoute] = useState<AppRoute>(readCurrent);
+
+  useEffect(() => {
+    const sync = () => setRoute(readCurrent());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    window.addEventListener(NAV_EVENT, sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener(NAV_EVENT, sync);
+    };
+  }, []);
+
+  const navigate = useCallback((path: string, options?: { replace?: boolean }) => {
+    navigateTo(path, options);
+  }, []);
+
+  return { route, navigate };
+}
+
+export function matchArticleBySlug(articles: Article[], slug: string): Article | undefined {
+  const decoded = slug.toLowerCase();
+  return articles.find(
+    (a) =>
+      a.id.toLowerCase() === decoded ||
+      getArticleSlug(a).toLowerCase() === decoded ||
+      encodePathSegment(getArticleSlug(a)).toLowerCase() === decoded,
+  );
+}
+
+export function matchGameBySlug(games: GameItem[], slug: string): GameItem | undefined {
+  const decoded = slug.toLowerCase();
+  return games.find(
+    (g) =>
+      g.id.toLowerCase() === decoded ||
+      getGameSlug(g).toLowerCase() === decoded ||
+      encodePathSegment(getGameSlug(g)).toLowerCase() === decoded,
+  );
+}
+
+export function matchTrailerBySlug(trailers: TrailerItem[], slug: string): TrailerItem | undefined {
+  const decoded = slug.toLowerCase();
+  return trailers.find(
+    (t) =>
+      t.id.toLowerCase() === decoded ||
+      getTrailerSlug(t).toLowerCase() === decoded ||
+      encodePathSegment(getTrailerSlug(t)).toLowerCase() === decoded,
+  );
+}
+
+export function matchPickBySlug(picks: EditorialPick[], slug: string): EditorialPick | undefined {
+  const decoded = slug.toLowerCase();
+  return picks.find(
+    (p) =>
+      p.id.toLowerCase() === decoded ||
+      getPickSlug(p).toLowerCase() === decoded ||
+      encodePathSegment(getPickSlug(p)).toLowerCase() === decoded,
+  );
+}

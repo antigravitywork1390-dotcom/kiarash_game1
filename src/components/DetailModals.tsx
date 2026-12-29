@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
   Calendar,
   Clock,
   User,
@@ -15,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Article, EditorialPick, GameItem, ReviewSpotlight, TrailerItem } from '../data/initialData';
 import { ResilientImage } from './ResilientImage';
+import { CustomVideoPlayer } from './CustomVideoPlayer';
 
 export type ActiveModal =
   | { type: 'article'; item: Article }
@@ -29,21 +26,12 @@ interface DetailModalsProps {
   onClose: () => void;
 }
 
-function formatTime(totalSeconds: number) {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = Math.floor(totalSeconds % 60);
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
 export function DetailModals({ modal, onClose }: DetailModalsProps) {
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(18);
+  const [seekSignal, setSeekSignal] = useState<{ timePct: number; nonce: number } | null>(null);
 
   useEffect(() => {
     if (!modal) return;
-    setIsPlaying(true);
-    setProgress(12);
+    setSeekSignal(null);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -57,14 +45,6 @@ export function DetailModals({ modal, onClose }: DetailModalsProps) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [modal, onClose]);
-
-  useEffect(() => {
-    if (!modal || modal.type !== 'trailer' || !isPlaying) return;
-    const interval = window.setInterval(() => {
-      setProgress((prev) => (prev >= 100 ? 0 : prev + 0.6));
-    }, 250);
-    return () => window.clearInterval(interval);
-  }, [modal, isPlaying]);
 
   return (
     <AnimatePresence>
@@ -112,19 +92,29 @@ export function DetailModals({ modal, onClose }: DetailModalsProps) {
             <div className="p-4 sm:p-gutter-lg overflow-y-auto flex flex-col gap-5 sm:gap-gutter-lg">
               {modal.type === 'article' && (
                 <>
-                  <motion.div
-                    initial={{ opacity: 0, scale: 1.03 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.45 }}
-                    className="relative aspect-[616/353] w-full rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant"
-                  >
-                    <ResilientImage
-                      src={modal.item.image}
-                      alt={modal.item.title}
-                      motionVariant="pan-right"
-                      className="w-full h-full object-cover object-center"
+                  {modal.item.videoUrl ? (
+                    <CustomVideoPlayer
+                      videoUrl={modal.item.videoUrl}
+                      posterUrl={modal.item.image}
+                      title={modal.item.title}
+                      caption={modal.item.videoCaption}
+                      tag="ویدیوی اختصاصی مقاله"
                     />
-                  </motion.div>
+                  ) : (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.45 }}
+                      className="relative aspect-[616/353] w-full rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant"
+                    >
+                      <ResilientImage
+                        src={modal.item.image}
+                        alt={modal.item.title}
+                        motionVariant="pan-right"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </motion.div>
+                  )}
                   <div className="flex flex-wrap items-center gap-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                     <span className="text-light-primary dark:text-dark-primary font-bold">
                       {modal.item.category}
@@ -235,92 +225,16 @@ export function DetailModals({ modal, onClose }: DetailModalsProps) {
 
               {modal.type === 'trailer' && (
                 <>
-                  <div className="relative rounded-md overflow-hidden bg-dark-surface-container-lowest border border-dark-outline-variant">
-                    <div className="relative aspect-video w-full overflow-hidden">
-                      <ResilientImage
-                        src={modal.item.image}
-                        alt={modal.item.title}
-                        className={`w-full h-full object-cover object-center ${
-                          isPlaying ? 'ken-burns-anim' : 'opacity-80'
-                        }`}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-dark-surface via-dark-surface/20 to-transparent" />
-                      <button
-                        type="button"
-                        onClick={() => setIsPlaying((p) => !p)}
-                        aria-label={isPlaying ? 'توقف' : 'پخش'}
-                        className="absolute inset-0 flex items-center justify-center cursor-pointer group"
-                      >
-                        <motion.span
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.92 }}
-                          className={`w-16 h-16 rounded-full bg-dark-primary/95 text-dark-on-primary flex items-center justify-center shadow-xl transition-opacity duration-200 ${
-                            isPlaying ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'
-                          }`}
-                        >
-                          {isPlaying ? <Pause className="w-7 h-7" /> : <Play className="w-7 h-7 mr-[-2px]" />}
-                        </motion.span>
-                      </button>
-
-                      {/* Tag + Live Equalizer Bars */}
-                      <div className="absolute top-4 right-4 px-3 py-1.5 rounded bg-dark-surface/85 border border-dark-outline-variant flex items-center gap-2 font-mono text-label-sm text-dark-primary">
-                        <span>{modal.item.tag}</span>
-                        {isPlaying && !isMuted && (
-                          <span className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
-                            {[0.55, 0.72, 0.48, 0.8].map((dur, idx) => (
-                              <span
-                                key={idx}
-                                className="eq-bar w-[2px] h-full rounded-full bg-dark-primary"
-                                style={
-                                  {
-                                    '--eq-dur': `${dur}s`,
-                                    '--eq-delay': `${idx * 0.12}s`,
-                                  } as React.CSSProperties
-                                }
-                              />
-                            ))}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Controls bar */}
-                    <div className="p-4 bg-dark-surface-container-lowest flex flex-col gap-3">
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        value={progress}
-                        onChange={(e) => setProgress(Number(e.target.value))}
-                        aria-label="خط زمان تریلر"
-                        className="w-full accent-dark-primary cursor-pointer"
-                      />
-                      <div className="flex items-center justify-between text-dark-on-surface">
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setIsPlaying((p) => !p)}
-                            className="inline-flex items-center gap-1.5 font-label text-label-sm hover:text-dark-primary cursor-pointer"
-                          >
-                            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                            <span>{isPlaying ? 'در حال پخش' : 'متوقف'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsMuted((m) => !m)}
-                            aria-label={isMuted ? 'وصل صدا' : 'قطع صدا'}
-                            className="hover:text-dark-primary cursor-pointer"
-                          >
-                            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                          </button>
-                        </div>
-                        <span className="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
-                          {formatTime((modal.item.durationSeconds * progress) / 100)} / {modal.item.duration}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <CustomVideoPlayer
+                    videoUrl={modal.item.videoUrl}
+                    posterUrl={modal.item.image}
+                    title={modal.item.title}
+                    tag={modal.item.tag}
+                    fallbackDurationSeconds={modal.item.durationSeconds}
+                    fallbackDurationLabel={modal.item.duration}
+                    externalSeekSignal={seekSignal}
+                    autoStart
+                  />
 
                   <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {modal.item.summary}
@@ -335,8 +249,10 @@ export function DetailModals({ modal, onClose }: DetailModalsProps) {
                         whileTap={{ scale: 0.97 }}
                         onClick={() => {
                           const targetPct = idx === 0 ? 0 : idx === 1 ? 40 : 75;
-                          setProgress(targetPct);
-                          setIsPlaying(true);
+                          setSeekSignal((prev) => ({
+                            timePct: targetPct,
+                            nonce: (prev?.nonce ?? 0) + 1,
+                          }));
                         }}
                         className="text-right p-3 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
                       >
