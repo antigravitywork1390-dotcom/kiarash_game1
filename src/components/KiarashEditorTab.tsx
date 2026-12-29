@@ -3,21 +3,27 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUp,
+  BarChart3,
   Check,
   Copy,
   ExternalLink,
   FolderOpen,
+  Image as ImageIcon,
   Link2,
+  Moon,
   Palette,
   Plus,
   RotateCcw,
   Save,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Trash2,
   Type,
 } from 'lucide-react';
 import {
+  IMAGES,
+  IMAGE_OPTIONS,
   INITIAL_APP_STATE,
   type AppDataState,
   type Article,
@@ -26,16 +32,31 @@ import {
   type GameItem,
   type MascotHeroSettings,
   type MediaItem,
+  type ReviewSpotlight,
   type SiteChromeSettings,
   type SiteLinkItem,
   type ThemeSeoSettings,
   type TrailerItem,
+  type UpcomingShowcase,
 } from '../data/initialData';
+import {
+  DEFAULT_CALENDAR_RELEASES,
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  DEFAULT_WEEKLY_POLL,
+  type CalendarRelease,
+  type EngagementSettings,
+  type WeeklyPollSettings,
+} from '../lib/engagement';
 import {
   PERSIAN_FONTS,
   applyPersianFontToDocument,
   resolvePersianFont,
 } from '../lib/fonts';
+import {
+  COLOR_THEMES,
+  resolveColorTheme,
+  type ColorThemeId,
+} from '../lib/themes';
 import {
   getAbsoluteUrl,
   getArticleUrl,
@@ -48,22 +69,35 @@ import {
 } from '../lib/routing';
 import { SiteCustomizerTab } from './SiteCustomizerTab';
 import { MediaLibraryTab } from './MediaLibraryTab';
+import { MediaPickerModal } from './MediaPickerModal';
+import { ResilientImage } from './ResilientImage';
 import { MascotStage, type MascotMotionMode } from './MascotStage';
 
 export type KiarashEditorSection =
   | 'appearance'
+  | 'cards'
   | 'links'
   | 'fonts'
   | 'media'
   | 'mascot'
+  | 'community'
   | 'theme';
 
 interface KiarashEditorTabProps {
   data: AppDataState;
+  colorThemeId: ColorThemeId;
+  isDark: boolean;
+  onSelectColorTheme: (id: ColorThemeId, mode?: 'dark' | 'light') => void;
+  onToggleTheme: () => void;
   initialSection?: KiarashEditorSection;
   onUpdateSiteChrome: (next: SiteChromeSettings) => void;
   onUpdateMascotHero: (next: MascotHeroSettings) => void;
   onUpdateThemeSeo: (next: ThemeSeoSettings) => void;
+  onUpdateUpcomingShowcase: (next: UpcomingShowcase) => void;
+  onUpdateReviewSpotlight: (next: ReviewSpotlight) => void;
+  onUpdateWeeklyPoll: (next: WeeklyPollSettings) => void;
+  onUpdateReleaseCalendar: (next: CalendarRelease[]) => void;
+  onUpdateEngagementSettings: (next: EngagementSettings) => void;
   onUpdateArticle: (id: string, patch: Partial<Article>) => void;
   onUpdateGame: (id: string, patch: Partial<GameItem>) => void;
   onUpdateTrailer: (id: string, patch: Partial<TrailerItem>) => void;
@@ -77,10 +111,12 @@ interface KiarashEditorTabProps {
 
 const SECTIONS: { id: KiarashEditorSection; label: string; icon: typeof Type }[] = [
   { id: 'appearance', label: 'ظاهر و متن‌ها', icon: SlidersHorizontal },
+  { id: 'cards', label: 'تصاویر و کارت‌ها', icon: ImageIcon },
   { id: 'links', label: 'لینک‌ها و نامک‌ها', icon: Link2 },
   { id: 'fonts', label: 'فونت سایت', icon: Type },
   { id: 'media', label: 'رسانه و ویدیو', icon: FolderOpen },
   { id: 'mascot', label: 'کاراکتر و هیرو', icon: Sparkles },
+  { id: 'community', label: 'نظرسنجی و تقویم', icon: BarChart3 },
   { id: 'theme', label: 'تم و معرفی سایت', icon: Palette },
 ];
 
@@ -88,10 +124,19 @@ type LinkListKey = 'navLinks' | 'footerLinks' | 'quickLinks';
 
 export function KiarashEditorTab({
   data,
+  colorThemeId,
+  isDark,
+  onSelectColorTheme,
+  onToggleTheme,
   initialSection = 'appearance',
   onUpdateSiteChrome,
   onUpdateMascotHero,
   onUpdateThemeSeo,
+  onUpdateUpcomingShowcase,
+  onUpdateReviewSpotlight,
+  onUpdateWeeklyPoll,
+  onUpdateReleaseCalendar,
+  onUpdateEngagementSettings,
   onUpdateArticle,
   onUpdateGame,
   onUpdateTrailer,
@@ -156,7 +201,32 @@ export function KiarashEditorTab({
     setSeoDraft(data.themeSeo);
   }, [data.themeSeo]);
 
+  // Card image picker modal state
+  const [cardPicker, setCardPicker] = useState<{
+    open: boolean;
+    onPick: (url: string) => void;
+  }>({ open: false, onPick: () => {} });
+  const [cardsGroup, setCardsGroup] = useState<'banners' | 'articles' | 'games' | 'trailers' | 'picks'>('banners');
+
+  // Weekly poll draft
+  const [pollDraft, setPollDraft] = useState<WeeklyPollSettings>(
+    data.weeklyPoll || DEFAULT_WEEKLY_POLL,
+  );
+  useEffect(() => {
+    setPollDraft(data.weeklyPoll || DEFAULT_WEEKLY_POLL);
+  }, [data.weeklyPoll]);
+
+  // Release calendar draft
+  const [calendarDraft, setCalendarDraft] = useState<CalendarRelease[]>(
+    data.releaseCalendar || DEFAULT_CALENDAR_RELEASES,
+  );
+  useEffect(() => {
+    setCalendarDraft(data.releaseCalendar || DEFAULT_CALENDAR_RELEASES);
+  }, [data.releaseCalendar]);
+
+  const engagementSettings = data.engagementSettings || DEFAULT_ENGAGEMENT_SETTINGS;
   const activeFont = resolvePersianFont(data.themeSeo.fontFamily);
+  const activeColorTheme = resolveColorTheme(colorThemeId);
 
   const inputCls =
     'px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary';
@@ -389,6 +459,216 @@ export function KiarashEditorTab({
             onSave={onUpdateSiteChrome}
             onNotify={(msg) => onNotify(msg)}
           />
+        )}
+
+        {/* 1B. ALL CARD & BANNER IMAGES EDITOR */}
+        {section === 'cards' && (
+          <motion.div
+            key="ke-cards"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22 }}
+            className="flex flex-col gap-gutter-lg"
+          >
+            <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+              <div>
+                <h3 className="font-headline text-title-lg flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+                  <span>ویرایش تصویر تمامی کارت‌ها و بنرهای سایت</span>
+                </h3>
+                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                  تصویر پس‌زمینه هیرو، نقد ویژه، بازی آینده و تک‌تک کارت‌های مقالات، بازی‌ها، تریلرها و انتخاب سردبیر را مستقیم همین‌جا آپلود یا جایگزین کنید.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { key: 'banners', label: 'بنرهای اصلی (۳)' },
+                    { key: 'articles', label: `کارت‌های مقالات (${data.articles.length})` },
+                    { key: 'games', label: `کارت‌های بازی‌ها (${data.games.length})` },
+                    { key: 'trailers', label: `کارت‌های تریلرها (${data.trailers.length})` },
+                    { key: 'picks', label: `انتخاب سردبیر (${data.editorialPicks.length})` },
+                  ] as const
+                ).map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => setCardsGroup(g.key)}
+                    className={`px-3.5 py-1.5 rounded-xl font-label text-label-sm cursor-pointer ${
+                      cardsGroup === g.key
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                        : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {cardsGroup === 'banners' && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                {[
+                  {
+                    label: 'پس‌زمینه صفحه آغازین (هیرو)',
+                    value: currentChrome.heroBgImage || IMAGES.heroBg,
+                    defaultUrl: IMAGES.heroBg,
+                    onChange: (url: string) => {
+                      onUpdateSiteChrome({ ...currentChrome, heroBgImage: url });
+                      onNotify('تصویر پس‌زمینه صفحه آغازین به‌روز شد.');
+                    },
+                  },
+                  {
+                    label: 'بنر بازی آینده (زمان‌شمار)',
+                    value: data.upcomingShowcase.image,
+                    defaultUrl: INITIAL_APP_STATE.upcomingShowcase.image,
+                    onChange: (url: string) => {
+                      onUpdateUpcomingShowcase({ ...data.upcomingShowcase, image: url });
+                      onNotify('تصویر بنر بازی آینده به‌روز شد.');
+                    },
+                  },
+                  {
+                    label: 'تصویر نقد و بررسی ویژه',
+                    value: data.reviewSpotlight.image,
+                    defaultUrl: INITIAL_APP_STATE.reviewSpotlight.image,
+                    onChange: (url: string) => {
+                      onUpdateReviewSpotlight({ ...data.reviewSpotlight, image: url });
+                      onNotify('تصویر نقد و بررسی ویژه به‌روز شد.');
+                    },
+                  },
+                ].map((banner) => (
+                  <div
+                    key={banner.label}
+                    className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-black/10">
+                      <ResilientImage src={banner.value} alt={banner.label} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="p-3.5 flex flex-col gap-2">
+                      <span className="font-title text-title-md">{banner.label}</span>
+                      <select
+                        value={IMAGE_OPTIONS.some((o) => o.url === banner.value) ? banner.value : ''}
+                        onChange={(e) => e.target.value && banner.onChange(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-sm"
+                      >
+                        <option value="">انتخاب از آثار گرافیکی...</option>
+                        {IMAGE_OPTIONS.map((opt) => (
+                          <option key={opt.url} value={opt.url}>{opt.label}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={banner.value}
+                        onChange={(e) => banner.onChange(e.target.value)}
+                        placeholder="نشانی تصویر..."
+                        className="px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCardPicker({ open: true, onPick: banner.onChange })}
+                          className="flex-1 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] cursor-pointer"
+                        >
+                          انتخاب / آپلود
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => banner.onChange(banner.defaultUrl)}
+                          className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant font-label text-[12px] cursor-pointer"
+                        >
+                          پیش‌فرض
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cardsGroup !== 'banners' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+                {(cardsGroup === 'articles'
+                  ? data.articles.map((item) => ({
+                      id: item.id,
+                      title: item.shortTitle || item.title,
+                      image: item.image,
+                      onUpdate: (url: string) => {
+                        onUpdateArticle(item.id, { image: url });
+                        onNotify(`تصویر مقاله «${item.shortTitle || item.title}» به‌روز شد.`);
+                      },
+                    }))
+                  : cardsGroup === 'games'
+                    ? data.games.map((item) => ({
+                        id: item.id,
+                        title: item.shortTitle || item.title,
+                        image: item.image,
+                        onUpdate: (url: string) => {
+                          onUpdateGame(item.id, { image: url });
+                          onNotify(`تصویر بازی «${item.shortTitle || item.title}» به‌روز شد.`);
+                        },
+                      }))
+                    : cardsGroup === 'trailers'
+                      ? data.trailers.map((item) => ({
+                          id: item.id,
+                          title: item.title,
+                          image: item.image,
+                          onUpdate: (url: string) => {
+                            onUpdateTrailer(item.id, { image: url });
+                            onNotify(`پوستر تریلر «${item.title}» به‌روز شد.`);
+                          },
+                        }))
+                      : data.editorialPicks.map((item) => ({
+                          id: item.id,
+                          title: item.title,
+                          image: item.image,
+                          onUpdate: (url: string) => {
+                            onUpdatePick(item.id, { image: url });
+                            onNotify(`تصویر «${item.title}» به‌روز شد.`);
+                          },
+                        }))
+                ).map((card) => (
+                  <div
+                    key={card.id}
+                    className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-black/10">
+                      <ResilientImage src={card.image} alt={card.title} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="p-3.5 flex flex-col gap-2">
+                      <span className="font-title text-body-md font-bold line-clamp-1">{card.title}</span>
+                      <select
+                        value={IMAGE_OPTIONS.some((o) => o.url === card.image) ? card.image : ''}
+                        onChange={(e) => e.target.value && card.onUpdate(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-sm"
+                      >
+                        <option value="">تغییر سریع از گالری پیش‌فرض...</option>
+                        {IMAGE_OPTIONS.map((opt) => (
+                          <option key={opt.url} value={opt.url}>{opt.label}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={card.image}
+                        onChange={(e) => card.onUpdate(e.target.value)}
+                        placeholder="نشانی تصویر..."
+                        className="px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[12px] text-left"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setCardPicker({ open: true, onPick: card.onUpdate })}
+                        className="w-full py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] cursor-pointer"
+                      >
+                        انتخاب / آپلود عکس کارت
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
         )}
 
         {/* 2. LINKS & PERMALINKS */}
@@ -950,6 +1230,298 @@ export function KiarashEditorTab({
           </motion.div>
         )}
 
+        {/* 5B. COMMUNITY POLL & RELEASE CALENDAR EDITOR */}
+        {section === 'community' && (
+          <motion.div
+            key="ke-community"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22 }}
+            className="flex flex-col gap-gutter-lg"
+          >
+            {/* Weekly Poll Editor */}
+            <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-headline text-title-lg flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+                    <span>مدیریت نظرسنجی هفتگی صفحه اصلی</span>
+                  </h3>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                    پرسش، زیرتیتر و گزینه‌های رأی‌گیری کاربران را تغییر دهید یا آرا را صفر کنید.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer font-label text-label-sm">
+                  <input
+                    type="checkbox"
+                    checked={pollDraft.enabled}
+                    onChange={(e) => setPollDraft((p) => ({ ...p, enabled: e.target.checked }))}
+                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                  />
+                  <span>نمایش در صفحه اصلی</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={pollDraft.question}
+                  onChange={(e) => setPollDraft((p) => ({ ...p, question: e.target.value }))}
+                  placeholder="متن پرسش نظرسنجی..."
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={pollDraft.subtitle}
+                  onChange={(e) => setPollDraft((p) => ({ ...p, subtitle: e.target.value }))}
+                  placeholder="توضیح کوتاه..."
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {pollDraft.options.map((opt, idx) => (
+                  <div key={opt.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      value={opt.label}
+                      onChange={(e) =>
+                        setPollDraft((p) => ({
+                          ...p,
+                          options: p.options.map((o, i) =>
+                            i === idx ? { ...o, label: e.target.value } : o,
+                          ),
+                        }))
+                      }
+                      placeholder="نام گزینه..."
+                      className={`sm:col-span-7 ${inputCls}`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={opt.votes}
+                      onChange={(e) =>
+                        setPollDraft((p) => ({
+                          ...p,
+                          options: p.options.map((o, i) =>
+                            i === idx ? { ...o, votes: Math.max(0, Number(e.target.value) || 0) } : o,
+                          ),
+                        }))
+                      }
+                      className={`sm:col-span-3 font-mono ${inputCls}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPollDraft((p) => ({
+                          ...p,
+                          options: p.options.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      disabled={pollDraft.options.length <= 2}
+                      className="sm:col-span-2 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-error dark:hover:text-dark-error disabled:opacity-40 font-label text-label-sm cursor-pointer"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPollDraft((p) => ({
+                        ...p,
+                        options: [
+                          ...p.options,
+                          { id: `opt-${Date.now()}`, label: 'گزینه جدید', votes: 0 },
+                        ],
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-label text-label-sm cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>افزودن گزینه</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPollDraft((p) => ({
+                        ...p,
+                        userVotedOptionId: null,
+                        options: p.options.map((o) => ({ ...o, votes: 0 })),
+                      }))
+                    }
+                    className="px-3.5 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-error dark:hover:border-dark-error font-label text-label-sm cursor-pointer"
+                  >
+                    صفر کردن آرا
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateWeeklyPoll({
+                      ...pollDraft,
+                      options: pollDraft.options.filter((o) => o.label.trim()),
+                    });
+                    onNotify('نظرسنجی هفتگی ذخیره و به‌روزرسانی شد.');
+                  }}
+                  className="btn-sheen inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>ذخیره نظرسنجی</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Release Calendar Editor */}
+            <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-headline text-title-lg">مدیریت تقویم انتشار بازی‌های آینده</h3>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                    ردیف‌های برگه <span dir="ltr">/calendar</span> را اضافه، ویرایش یا حذف کنید.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarDraft((prev) => [
+                      ...prev,
+                      {
+                        id: `cal-${Date.now()}`,
+                        title: 'بازی جدید',
+                        monthLabel: 'فروردین ۱۴۰۶',
+                        dayLabel: '۱۵ فروردین',
+                        platforms: 'پلی‌استیشن ۵ • استیم',
+                        genreLabel: 'اکشن',
+                        statusLabel: 'مورد انتظار',
+                        note: 'توضیح کوتاه درباره این انتشار.',
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-label-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>افزودن به تقویم</span>
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {calendarDraft.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 md:grid-cols-12 gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, title: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="نام بازی"
+                      className={`md:col-span-4 ${inputCls}`}
+                    />
+                    <input
+                      type="text"
+                      value={item.monthLabel}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, monthLabel: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="ماه و سال"
+                      className={`md:col-span-2 ${inputCls}`}
+                    />
+                    <input
+                      type="text"
+                      value={item.dayLabel}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, dayLabel: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="روز انتشار"
+                      className={`md:col-span-2 ${inputCls}`}
+                    />
+                    <input
+                      type="text"
+                      value={item.statusLabel}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, statusLabel: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="وضعیت"
+                      className={`md:col-span-3 ${inputCls}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCalendarDraft((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label="حذف از تقویم"
+                      className="md:col-span-1 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-error dark:hover:text-dark-error flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <input
+                      type="text"
+                      value={item.platforms}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, platforms: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="پلتفرم‌ها"
+                      className={`md:col-span-4 ${inputCls}`}
+                    />
+                    <input
+                      type="text"
+                      value={item.genreLabel}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, genreLabel: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="سبک"
+                      className={`md:col-span-2 ${inputCls}`}
+                    />
+                    <input
+                      type="text"
+                      value={item.note}
+                      onChange={(e) =>
+                        setCalendarDraft((prev) =>
+                          prev.map((c, i) => (i === idx ? { ...c, note: e.target.value } : c)),
+                        )
+                      }
+                      placeholder="توضیح کوتاه..."
+                      className={`md:col-span-6 ${inputCls}`}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateReleaseCalendar(calendarDraft.filter((c) => c.title.trim()));
+                    onNotify('تقویم انتشار بازی‌ها ذخیره شد.');
+                  }}
+                  className="btn-sheen inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>ذخیره تقویم انتشار</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {/* 6. THEME & SITE INTRO */}
         {section === 'theme' && (
           <motion.div
@@ -960,7 +1532,77 @@ export function KiarashEditorTab({
             transition={{ duration: 0.22 }}
             className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg"
           >
-            <h3 className="font-headline text-title-lg">تنظیمات تم دوگانه و معرفی سایت در جستجوگرها</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-headline text-title-lg">انتخاب تم رنگی سایت (۱۰ رنگ)</h3>
+                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                  با کلیک روی هر رنگ، کل سایت و پنل فوراً با همان پالت رنگی تغییر می‌کند. تم فعال:{' '}
+                  <strong className="text-light-primary dark:text-dark-primary">
+                    {activeColorTheme.label}
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleTheme();
+                  onNotify(isDark ? 'نور صفحه به حالت روشن تغییر کرد.' : 'نور صفحه به حالت تیره تغییر کرد.');
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-sm cursor-pointer"
+              >
+                {isDark ? (
+                  <>
+                    <Sun className="w-4 h-4 text-dark-primary" />
+                    <span>تغییر به حالت روشن</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-light-primary" />
+                    <span>تغییر به حالت تیره</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {COLOR_THEMES.map((theme) => {
+                const selected = theme.id === colorThemeId;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectColorTheme(theme.id, theme.defaultMode);
+                      onNotify(`تم رنگی سایت به «${theme.label}» تغییر کرد.`);
+                    }}
+                    className={`p-3.5 rounded-2xl border-2 text-right flex flex-col gap-2.5 transition-all cursor-pointer ${
+                      selected
+                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 shadow-md'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:border-light-primary/60 dark:hover:border-dark-primary/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="w-8 h-8 rounded-full ring-2 ring-black/10 dark:ring-white/20 flex items-center justify-center shrink-0"
+                        data-theme-dot={theme.id}
+                      >
+                        {selected && <Check className="w-4 h-4 text-white drop-shadow" />}
+                      </span>
+                      <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {theme.defaultMode === 'dark' ? 'تیره' : 'روشن'}
+                      </span>
+                    </div>
+                    <span className="font-label text-label-sm font-bold leading-snug">
+                      {theme.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant" />
+
+            <h3 className="font-headline text-title-lg">تنظیمات روشنایی پیش‌فرض و معرفی سایت در جستجوگرها</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <label className="flex flex-col gap-1 font-label text-label-sm">
                 <span>تم پیش‌فرض برای بازدیدکننده جدید</span>
@@ -1022,6 +1664,42 @@ export function KiarashEditorTab({
                   className={inputCls}
                 />
               </label>
+              <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+                <span className="font-body text-body-md">افکت‌های صوتی کوتاه تعامل</span>
+                <input
+                  type="checkbox"
+                  checked={engagementSettings.soundEffectsEnabled}
+                  onChange={(e) => {
+                    onUpdateEngagementSettings({
+                      ...engagementSettings,
+                      soundEffectsEnabled: e.target.checked,
+                    });
+                    onNotify(
+                      e.target.checked ? 'صدای تعامل فعال شد.' : 'صدای تعامل غیرفعال شد.',
+                    );
+                  }}
+                  className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+                <span className="font-body text-body-md">تأیید خودکار دیدگاه‌های کاربران</span>
+                <input
+                  type="checkbox"
+                  checked={engagementSettings.autoApproveComments}
+                  onChange={(e) => {
+                    onUpdateEngagementSettings({
+                      ...engagementSettings,
+                      autoApproveComments: e.target.checked,
+                    });
+                    onNotify(
+                      e.target.checked
+                        ? 'دیدگاه‌های جدید خودکار منتشر می‌شوند.'
+                        : 'دیدگاه‌های جدید ابتدا در صف تأیید قرار می‌گیرند.',
+                    );
+                  }}
+                  className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                />
+              </label>
             </div>
 
             <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
@@ -1059,6 +1737,15 @@ export function KiarashEditorTab({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <MediaPickerModal
+        open={cardPicker.open}
+        acceptType="image"
+        mediaItems={data.mediaItems || []}
+        onClose={() => setCardPicker((s) => ({ ...s, open: false }))}
+        onSelect={(url) => cardPicker.onPick(url)}
+        onAddMedia={onAddMedia}
+      />
     </motion.section>
   );
 }

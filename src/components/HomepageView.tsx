@@ -9,8 +9,11 @@ import {
   Search,
   Sparkles,
   ArrowLeft,
+  Bookmark,
+  Calendar,
   Play,
   ChevronDown,
+  Scale,
   X,
 } from 'lucide-react';
 import {
@@ -20,6 +23,8 @@ import {
   type AuraTone,
   type GameGenreKey,
 } from '../data/initialData';
+import { bookmarkKey, type BookmarkTargetType } from '../lib/engagement';
+import { playUiSound } from '../lib/sound';
 import {
   getArticleUrl,
   getGameUrl,
@@ -29,8 +34,10 @@ import {
   navigateTo,
   sanitizeSiteHref,
 } from '../lib/routing';
+import { preloadRouteAssets } from '../lib/preload';
 import { ResilientImage } from './ResilientImage';
 import { MascotStage, type MascotMotionMode } from './MascotStage';
+import { WeeklyPollSection } from './WeeklyPollSection';
 import {
   AmbientParticles,
   AnimatedSectionHeading,
@@ -45,6 +52,8 @@ interface HomepageViewProps {
   data: AppDataState;
   isDark: boolean;
   onChangeAura: (tone: AuraTone) => void;
+  onToggleBookmark: (type: BookmarkTargetType, id: string) => void;
+  onVotePoll: (optionId: string) => void;
 }
 
 const GENRE_FILTERS: { key: 'all' | GameGenreKey; label: string }[] = [
@@ -82,8 +91,18 @@ function go(e: React.MouseEvent<HTMLAnchorElement>, rawPath: string) {
   navigateTo(path);
 }
 
-export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) {
+export function HomepageView({
+  data,
+  isDark,
+  onChangeAura,
+  onToggleBookmark,
+  onVotePoll,
+}: HomepageViewProps) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  const savedKeys = useMemo(
+    () => new Set((data.bookmarks || []).map((b) => b.key)),
+    [data.bookmarks],
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [platformFilter, setPlatformFilter] = useState('all');
@@ -183,11 +202,11 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
           className="absolute inset-0 z-0 will-change-transform"
         >
           <ResilientImage
-            src={IMAGES.heroBg}
+            src={chrome.heroBgImage || IMAGES.heroBg}
             alt="پس‌زمینه سینمایی دنیای بازی"
             loading="eager"
             fetchPriority="high"
-            className="w-full h-full object-cover object-center opacity-40 dark:opacity-50 ken-burns-anim transition-opacity duration-300"
+            className="w-full h-full object-cover object-center opacity-50 dark:opacity-60 ken-burns-anim transition-opacity duration-300"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-light-surface via-light-surface/72 to-light-surface/28 dark:from-dark-surface dark:via-dark-surface/75 dark:to-dark-surface/40" />
         </motion.div>
@@ -372,6 +391,8 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
             <Reveal direction="up" className="lg:col-span-7">
               <a
                 href={getArticleUrl(leadArticle)}
+                onPointerEnter={() => preloadRouteAssets(getArticleUrl(leadArticle), data)}
+                onTouchStart={() => preloadRouteAssets(getArticleUrl(leadArticle), data)}
                 onClick={(e) => go(e, getArticleUrl(leadArticle))}
                 className="block h-full group"
               >
@@ -427,6 +448,8 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                 <Reveal key={art.id} delay={0.12 + idx * 0.1} direction="left" className="flex-1">
                   <a
                     href={getArticleUrl(art)}
+                    onPointerEnter={() => preloadRouteAssets(getArticleUrl(art), data)}
+                    onTouchStart={() => preloadRouteAssets(getArticleUrl(art), data)}
                     onClick={(e) => go(e, getArticleUrl(art))}
                     className="block h-full group"
                   >
@@ -545,7 +568,13 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                     maxTilt={6}
                     className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between shadow-sm dark:shadow-none group"
                   >
-                    <a href={href} onClick={(e) => go(e, href)} className="block">
+                    <a
+                      href={href}
+                      onPointerEnter={() => preloadRouteAssets(href, data)}
+                      onTouchStart={() => preloadRouteAssets(href, data)}
+                      onClick={(e) => go(e, href)}
+                      className="block"
+                    >
                       <div className="relative aspect-[616/353] w-full overflow-hidden img-frame-sheen">
                         <ResilientImage
                           src={game.image}
@@ -557,6 +586,23 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                         <div className="absolute top-3 left-3 sm:top-gutter-md sm:left-gutter-md z-10 px-gutter-sm py-1 rounded bg-light-surface/95 dark:bg-dark-surface/90 font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums shadow-sm">
                           {game.score.toFixed(1)} از ۱۰
                         </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onToggleBookmark('game', game.id);
+                            playUiSound('bookmark');
+                          }}
+                          aria-label={savedKeys.has(bookmarkKey('game', game.id)) ? 'حذف از ذخیره‌شده‌ها' : 'ذخیره بازی'}
+                          className={`absolute top-3 right-3 sm:top-gutter-md sm:right-gutter-md z-20 w-9 h-9 rounded-xl backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${
+                            savedKeys.has(bookmarkKey('game', game.id))
+                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent'
+                              : 'bg-light-surface/90 dark:bg-dark-surface/85 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant'
+                          }`}
+                        >
+                          <Bookmark className={`w-4 h-4 ${savedKeys.has(bookmarkKey('game', game.id)) ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
                     </a>
                     <div className="p-gutter-lg flex flex-col gap-gutter-sm flex-1">
@@ -713,7 +759,13 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
                 const href = getGameUrl(game);
                 return (
                   <motion.div key={game.id} layout>
-                    <a href={href} onClick={(e) => go(e, href)} className="block h-full group">
+                    <a
+                      href={href}
+                      onPointerEnter={() => preloadRouteAssets(href, data)}
+                      onTouchStart={() => preloadRouteAssets(href, data)}
+                      onClick={(e) => go(e, href)}
+                      className="block h-full group"
+                    >
                       <TiltCard
                         maxTilt={7}
                         className="h-full rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between hover:border-light-primary dark:hover:border-dark-primary transition-colors"
@@ -793,7 +845,28 @@ export function HomepageView({ data, isDark, onChangeAura }: HomepageViewProps) 
             </div>
           </div>
         </Reveal>
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          <a
+            href="/compare"
+            onClick={(e) => go(e, '/compare')}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-sm inline-flex items-center gap-2 transition-colors"
+          >
+            <Scale className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+            <span>مقایسه بازی‌ها کنار هم</span>
+          </a>
+          <a
+            href="/calendar"
+            onClick={(e) => go(e, '/calendar')}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-sm inline-flex items-center gap-2 transition-colors"
+          >
+            <Calendar className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+            <span>تقویم انتشارهای پیش‌رو</span>
+          </a>
+        </div>
       </section>
+
+      {/* SECTION 05B: WEEKLY COMMUNITY POLL */}
+      <WeeklyPollSection poll={data.weeklyPoll} onVote={onVotePoll} />
 
       {/* SECTION 06: SPOTLIGHT REVIEW */}
       <section

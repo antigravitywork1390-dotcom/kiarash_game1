@@ -6,8 +6,6 @@ import {
   Newspaper,
   Sparkles,
   ShieldCheck,
-  Sun,
-  Moon,
   Plus,
   Search,
   X,
@@ -24,6 +22,7 @@ import {
   Copy,
   ExternalLink,
   Link2,
+  MessageSquare,
 } from 'lucide-react';
 import {
   IMAGES,
@@ -44,6 +43,12 @@ import {
   type TrailerItem,
   type UpcomingShowcase,
 } from '../data/initialData';
+import type {
+  CalendarRelease,
+  CommentEntry,
+  EngagementSettings,
+  WeeklyPollSettings,
+} from '../lib/engagement';
 import { hashPassword, verifyPassword } from '../utils/auth';
 import {
   getAbsoluteUrl,
@@ -54,14 +59,18 @@ import {
   makeSlug,
   navigateTo,
 } from '../lib/routing';
+import type { ColorThemeId } from '../lib/themes';
 import { ResilientImage } from './ResilientImage';
 import { AnimatedCounter } from './MotionPrimitives';
 import { KiarashEditorTab } from './KiarashEditorTab';
 import { MediaPickerModal } from './MediaPickerModal';
+import { ThemePickerButton } from './ThemePickerButton';
 
 interface AdminCmsViewProps {
   data: AppDataState;
   isDark: boolean;
+  colorThemeId: ColorThemeId;
+  onSelectColorTheme: (id: ColorThemeId, mode?: 'dark' | 'light') => void;
   onToggleTheme: () => void;
   onBackToSite: () => void;
   onLogout: () => void;
@@ -83,18 +92,24 @@ interface AdminCmsViewProps {
   onUpdatePick: (id: string, patch: Partial<EditorialPick>) => void;
   onDeletePick: (id: string) => void;
   onUpdateSiteChrome: (settings: SiteChromeSettings) => void;
+  onUpdateWeeklyPoll: (next: WeeklyPollSettings) => void;
+  onUpdateReleaseCalendar: (next: CalendarRelease[]) => void;
+  onUpdateEngagementSettings: (next: EngagementSettings) => void;
+  onUpdateComment: (id: string, patch: Partial<CommentEntry>) => void;
+  onDeleteComment: (id: string) => void;
   onAddMedia: (item: MediaItem) => void;
   onDeleteMedia: (id: string) => void;
   onResetDefaults: () => void;
 }
 
-type CmsTab = 'overview' | 'kiarash' | 'content' | 'security';
+type CmsTab = 'overview' | 'kiarash' | 'content' | 'comments' | 'security';
 type ContentSubTab = 'articles' | 'games' | 'trailers' | 'sections';
 
 const TAB_TITLES: Record<CmsTab, string> = {
   overview: 'داشبورد مدیریت مجله دنیای بازی',
   kiarash: 'ویرایشگر کیارش',
   content: 'مدیریت یکپارچه اخبار، بازی‌ها، تریلرها و بخش‌ها',
+  comments: 'مدیریت نظرات، امتیازها و تعامل کاربران',
   security: 'امنیت، نام کاربری و رمز ورود پنل',
 };
 
@@ -117,6 +132,8 @@ const GENRE_OPTIONS: { key: GameGenreKey; label: string }[] = [
 export function AdminCmsView({
   data,
   isDark,
+  colorThemeId,
+  onSelectColorTheme,
   onToggleTheme,
   onBackToSite,
   onLogout,
@@ -138,6 +155,11 @@ export function AdminCmsView({
   onUpdatePick,
   onDeletePick,
   onUpdateSiteChrome,
+  onUpdateWeeklyPoll,
+  onUpdateReleaseCalendar,
+  onUpdateEngagementSettings,
+  onUpdateComment,
+  onDeleteComment,
   onAddMedia,
   onDeleteMedia,
   onResetDefaults,
@@ -146,6 +168,8 @@ export function AdminCmsView({
   const [contentSubTab, setContentSubTab] = useState<ContentSubTab>('articles');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ContentStatus>('all');
+  const [commentFilter, setCommentFilter] = useState<'all' | 'approved' | 'pending'>('all');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ msg: string; tone?: 'ok' | 'err' } | null>(null);
 
   const [reviewDraft, setReviewDraft] = useState<ReviewSpotlight>(data.reviewSpotlight);
@@ -587,6 +611,7 @@ export function AdminCmsView({
     { id: 'overview', label: 'داشبورد و آمار', icon: LayoutDashboard },
     { id: 'kiarash', label: 'ویرایشگر کیارش', icon: Sparkles },
     { id: 'content', label: 'مطالب، بازی‌ها و تریلرها', icon: Newspaper },
+    { id: 'comments', label: 'نظرات و تعامل', icon: MessageSquare },
     { id: 'security', label: 'امنیت و رمز ورود', icon: ShieldCheck },
   ];
 
@@ -695,20 +720,14 @@ export function AdminCmsView({
             </motion.h1>
           </AnimatePresence>
           <div className="flex items-center gap-gutter-sm">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.94 }}
-              type="button"
-              onClick={onToggleTheme}
-              className="inline-flex items-center gap-gutter-xs px-gutter-md h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm whitespace-nowrap cursor-pointer"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-dark-primary" />
-              ) : (
-                <Moon className="w-4 h-4 text-light-primary" />
-              )}
-              <span>تغییر تم</span>
-            </motion.button>
+            <ThemePickerButton
+              colorThemeId={colorThemeId}
+              isDark={isDark}
+              onSelectColorTheme={onSelectColorTheme}
+              onToggleMode={onToggleTheme}
+              compact
+              dropAlign="left"
+            />
             <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.95 }}
@@ -1557,9 +1576,18 @@ export function AdminCmsView({
             {activeTab === 'kiarash' && (
               <KiarashEditorTab
                 data={data}
+                colorThemeId={colorThemeId}
+                isDark={isDark}
+                onSelectColorTheme={onSelectColorTheme}
+                onToggleTheme={onToggleTheme}
                 onUpdateSiteChrome={onUpdateSiteChrome}
                 onUpdateMascotHero={onUpdateMascotHero}
                 onUpdateThemeSeo={onUpdateThemeSeo}
+                onUpdateUpcomingShowcase={onUpdateUpcomingShowcase}
+                onUpdateReviewSpotlight={onUpdateReviewSpotlight}
+                onUpdateWeeklyPoll={onUpdateWeeklyPoll}
+                onUpdateReleaseCalendar={onUpdateReleaseCalendar}
+                onUpdateEngagementSettings={onUpdateEngagementSettings}
                 onUpdateArticle={onUpdateArticle}
                 onUpdateGame={onUpdateGame}
                 onUpdateTrailer={onUpdateTrailer}
@@ -1570,6 +1598,150 @@ export function AdminCmsView({
                 onBackToSite={onBackToSite}
                 onNotify={showToast}
               />
+            )}
+
+            {/* TAB 4: COMMENTS & RATINGS MODERATION */}
+            {activeTab === 'comments' && (
+              <motion.section
+                key="tab-comments"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.25 }}
+                className="flex flex-col gap-gutter-lg"
+              >
+                <div className="p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-headline text-title-lg flex items-center gap-2">
+                      <MessageSquare className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+                      <span>دیدگاه‌ها و امتیازهای کاربران ({(data.comments || []).length})</span>
+                    </h2>
+                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                      دیدگاه‌ها را تأیید، مخفی یا حذف کنید و پاسخ رسمی تحریریه بنویسید.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { key: 'all', label: 'همه' },
+                        { key: 'approved', label: 'تأییدشده' },
+                        { key: 'pending', label: 'در انتظار' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setCommentFilter(f.key)}
+                        className={`px-3.5 py-1.5 rounded-xl font-label text-label-sm cursor-pointer ${
+                          commentFilter === f.key
+                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                            : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(() => {
+                  const list = (data.comments || []).filter((c) =>
+                    commentFilter === 'all'
+                      ? true
+                      : commentFilter === 'approved'
+                        ? c.approved
+                        : !c.approved,
+                  );
+                  if (list.length === 0) {
+                    return (
+                      <div className="p-10 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        هیچ دیدگاهی در این دسته وجود ندارد.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="flex flex-col gap-3">
+                      {list.map((c) => {
+                        const draft = replyDrafts[c.id] ?? c.adminReply ?? '';
+                        return (
+                          <div
+                            key={c.id}
+                            className="p-4 sm:p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-title text-title-md">{c.authorName}</span>
+                                <span className="font-label text-[12px] text-light-primary dark:text-dark-primary">
+                                  روی: {c.targetTitle}
+                                </span>
+                                {c.rating && (
+                                  <span className="font-mono text-[12px] px-2 py-0.5 rounded bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary">
+                                    امتیاز {c.rating}/۱۰
+                                  </span>
+                                )}
+                                <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                  {c.createdAt}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateComment(c.id, { approved: !c.approved });
+                                    showToast(c.approved ? 'دیدگاه مخفی شد.' : 'دیدگاه تأیید و منتشر شد.');
+                                  }}
+                                  className={`px-3 py-1 rounded-lg font-label text-[12px] cursor-pointer ${
+                                    c.approved
+                                      ? 'bg-success/15 text-success dark:text-dark-primary'
+                                      : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                                  }`}
+                                >
+                                  {c.approved ? 'تأییدشده' : 'تأیید و انتشار'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteComment(c.id);
+                                    showToast('دیدگاه حذف شد.');
+                                  }}
+                                  aria-label="حذف دیدگاه"
+                                  className="p-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:text-light-error dark:hover:text-dark-error cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                            <p className="font-body text-body-md leading-relaxed text-light-on-surface dark:text-dark-on-surface">
+                              {c.text}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                              <input
+                                type="text"
+                                value={draft}
+                                onChange={(e) =>
+                                  setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
+                                }
+                                placeholder="پاسخ رسمی تحریریه به این دیدگاه..."
+                                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onUpdateComment(c.id, { adminReply: draft.trim() || undefined });
+                                  showToast('پاسخ تحریریه ذخیره شد.');
+                                }}
+                                className="px-4 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer"
+                              >
+                                ذخیره پاسخ
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </motion.section>
             )}
 
             {/* TAB 5: SECURITY / USERNAME & PASSWORD */}

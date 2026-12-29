@@ -1,4 +1,23 @@
 import gamingMascotImg from '../assets/images/gaming_mascot_transparent.png';
+import heroCitadelImg from '../assets/images/hero_gaming_citadel_1798567035177.jpg';
+import cardSamuraiImg from '../assets/images/card_samurai_storm_1798567034727.jpg';
+import cardDarkKnightImg from '../assets/images/card_dark_knight_ruins_1798567035552.jpg';
+import cardHypercarImg from '../assets/images/card_hypercar_desert_1798567035568.jpg';
+import cardOrbitalImg from '../assets/images/card_orbital_explorer_1798567035969.jpg';
+import cardMythicImg from '../assets/images/card_mythic_underground_1798567036421.jpg';
+import {
+  DEFAULT_CALENDAR_RELEASES,
+  DEFAULT_COMMENTS,
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  DEFAULT_READER_STATS,
+  DEFAULT_WEEKLY_POLL,
+  type CalendarRelease,
+  type CommentEntry,
+  type EngagementSettings,
+  type ReaderStats,
+  type SavedBookmark,
+  type WeeklyPollSettings,
+} from '../lib/engagement';
 
 const steamHero = (appId: number) =>
   `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/library_hero.jpg`;
@@ -8,45 +27,64 @@ const steamHeader = (appId: number) =>
   `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`;
 
 export const IMAGES = {
-  // Permanent locally bundled 3D interactive mascot (works on all phones, browsers & hosts)
+  // Permanent locally bundled 3D interactive mascot + 6 ultra-detailed graphic artworks
   mascot: gamingMascotImg,
-  // Official Steam / PlayStation / Xbox game key art from Valve's official Steam CDN
-  heroBg: steamHero(1091500), // Cyberpunk 2077
-  newsFeatured1: steamCapsule(2215430), // Ghost of Tsushima Director's Cut
-  newsArticle2: steamCapsule(1551360), // Forza Horizon 5
-  gameCover1: steamCapsule(1245620), // Elden Ring
-  gameCover2: steamCapsule(2322010), // God of War Ragnarök
-  gameCover3: steamCapsule(1091500), // Cyberpunk 2077
-  starfield: steamCapsule(1716740), // Starfield
-  hollowKnight: steamCapsule(367520), // Hollow Knight
-  hades2: steamCapsule(1145350), // Hades II
-  tlou1: steamCapsule(1888930), // The Last of Us Part I
-  rdr2: steamCapsule(1174180), // Red Dead Redemption 2
-  baldursGate3: steamCapsule(1086940), // Baldur's Gate 3
-  blackMythWukong: steamCapsule(2358720), // Black Myth: Wukong
-  spiderMan2: steamHeader(2651280), // Marvel's Spider-Man 2
-  upcomingShowcase: steamHero(3017860), // DOOM: The Dark Ages
-  upcomingCapsule: steamCapsule(3017860), // DOOM: The Dark Ages
-  reviewArtwork: steamHero(412020), // Metro Exodus
-  reviewCapsule: steamCapsule(412020), // Metro Exodus
+  heroBg: heroCitadelImg,
+  newsFeatured1: cardSamuraiImg,
+  newsArticle2: cardHypercarImg,
+  gameCover1: cardDarkKnightImg,
+  gameCover2: cardSamuraiImg,
+  gameCover3: heroCitadelImg,
+  starfield: cardOrbitalImg,
+  hollowKnight: cardMythicImg,
+  hades2: cardMythicImg,
+  tlou1: cardDarkKnightImg,
+  rdr2: cardHypercarImg,
+  baldursGate3: cardDarkKnightImg,
+  blackMythWukong: cardSamuraiImg,
+  spiderMan2: steamHeader(2651280),
+  upcomingShowcase: cardOrbitalImg,
+  upcomingCapsule: cardOrbitalImg,
+  reviewArtwork: cardSamuraiImg,
+  reviewCapsule: cardSamuraiImg,
+  // Extra official Steam CDN options
+  steamEldenRing: steamCapsule(1245620),
+  steamCyberpunk: steamHero(1091500),
+  steamGow: steamCapsule(2322010),
+  steamTsushima: steamCapsule(2215430),
+  steamForza: steamCapsule(1551360),
+  steamStarfield: steamCapsule(1716740),
+  steamHollow: steamCapsule(367520),
+  steamHades2: steamCapsule(1145350),
+  steamTlou1: steamCapsule(1888930),
+  steamRdr2: steamCapsule(1174180),
+  steamBg3: steamCapsule(1086940),
+  steamWukong: steamCapsule(2358720),
+  steamDoom: steamCapsule(3017860),
+  steamMetro: steamCapsule(412020),
 } as const;
 
 export const IMAGE_OPTIONS = [
-  { label: 'الدن رینگ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.gameCover1 },
-  { label: 'خدای جنگ رگناروک (پلی‌استیشن، استیم)', url: IMAGES.gameCover2 },
-  { label: 'سایبرپانک ۲۰۷۷ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.gameCover3 },
-  { label: 'شبح سوشیما (پلی‌استیشن، استیم)', url: IMAGES.newsFeatured1 },
-  { label: 'فورزا هورایزن ۵ (ایکس‌باکس، استیم، پلی‌استیشن)', url: IMAGES.newsArticle2 },
-  { label: 'استارفیلد (ایکس‌باکس، استیم)', url: IMAGES.starfield },
-  { label: 'هالو نایت (استیم، پلی‌استیشن، ایکس‌باکس)', url: IMAGES.hollowKnight },
-  { label: 'هیدیس ۲ (استیم)', url: IMAGES.hades2 },
-  { label: 'آخرین ما بخش اول (پلی‌استیشن، استیم)', url: IMAGES.tlou1 },
-  { label: 'رد دد ریدمپشن ۲ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.rdr2 },
-  { label: 'بالدورز گیت ۳ (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.baldursGate3 },
-  { label: 'افسانه سیاه: ووکونگ (پلی‌استیشن، استیم)', url: IMAGES.blackMythWukong },
-  { label: 'مرد عنکبوتی ۲ (پلی‌استیشن، استیم)', url: IMAGES.spiderMan2 },
-  { label: 'دووم: اعصار تاریک (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.upcomingShowcase },
-  { label: 'مترو اکسدس (پلی‌استیشن، ایکس‌باکس، استیم)', url: IMAGES.reviewArtwork },
+  { label: 'ارگ معلق گرافیکی (اختصاصی، پرجزئیات)', url: heroCitadelImg },
+  { label: 'سامورایی طوفان سرخ (اختصاصی، پرجزئیات)', url: cardSamuraiImg },
+  { label: 'شوالیه خورشیدگرفتگی (اختصاصی، پرجزئیات)', url: cardDarkKnightImg },
+  { label: 'ابرماشین دره طلایی (اختصاصی، پرجزئیات)', url: cardHypercarImg },
+  { label: 'کاوشگر مداری و سیاره حلقه‌دار (اختصاصی)', url: cardOrbitalImg },
+  { label: 'قلمرو اساطیری زیرزمینی (اختصاصی، پرجزئیات)', url: cardMythicImg },
+  { label: 'الدن رینگ (رسمی)', url: steamCapsule(1245620) },
+  { label: 'خدای جنگ رگناروک (رسمی)', url: steamCapsule(2322010) },
+  { label: 'سایبرپانک ۲۰۷۷ (رسمی)', url: steamCapsule(1091500) },
+  { label: 'شبح سوشیما (رسمی)', url: steamCapsule(2215430) },
+  { label: 'فورزا هورایزن ۵ (رسمی)', url: steamCapsule(1551360) },
+  { label: 'استارفیلد (رسمی)', url: steamCapsule(1716740) },
+  { label: 'هالو نایت (رسمی)', url: steamCapsule(367520) },
+  { label: 'هیدیس ۲ (رسمی)', url: steamCapsule(1145350) },
+  { label: 'آخرین ما بخش اول (رسمی)', url: steamCapsule(1888930) },
+  { label: 'رد دد ریدمپشن ۲ (رسمی)', url: steamCapsule(1174180) },
+  { label: 'بالدورز گیت ۳ (رسمی)', url: steamCapsule(1086940) },
+  { label: 'افسانه سیاه: ووکونگ (رسمی)', url: steamCapsule(2358720) },
+  { label: 'دووم: عصر تاریکی (رسمی)', url: steamCapsule(3017860) },
+  { label: 'مترو اکسدس (رسمی)', url: steamCapsule(412020) },
 ];
 
 export type ContentStatus = 'published' | 'draft';
@@ -214,6 +252,7 @@ export interface SiteChromeSettings {
   newsletterTitle: string;
   newsletterDescription: string;
   copyrightText: string;
+  heroBgImage?: string;
 }
 
 export interface AppDataState {
@@ -229,6 +268,13 @@ export interface AppDataState {
   mediaItems: MediaItem[];
   adminAuth: AdminAuthSettings;
   subscribers: string[];
+  bookmarks: SavedBookmark[];
+  reminders: string[];
+  comments: CommentEntry[];
+  weeklyPoll: WeeklyPollSettings;
+  releaseCalendar: CalendarRelease[];
+  readerStats: ReaderStats;
+  engagementSettings: EngagementSettings;
 }
 
 export const INITIAL_APP_STATE: AppDataState = {
@@ -608,12 +654,12 @@ export const INITIAL_APP_STATE: AppDataState = {
     heroSecondaryCta: 'تماشای تریلر ویژه',
     heroSecondaryHref: '/trailers',
     navLinks: [
-      { id: 'nav-home', label: 'صفحه اصلی', href: '/' },
+      { id: 'nav-home', label: 'خانه', href: '/' },
       { id: 'nav-articles', label: 'مقالات', href: '/articles' },
       { id: 'nav-games', label: 'بازی‌ها', href: '/games' },
-      { id: 'nav-reviews', label: 'نقد و بررسی', href: '/reviews' },
+      { id: 'nav-compare', label: 'مقایسه', href: '/compare' },
+      { id: 'nav-calendar', label: 'تقویم انتشار', href: '/calendar' },
       { id: 'nav-trailers', label: 'تریلرها', href: '/trailers' },
-      { id: 'nav-editors', label: 'انتخاب سردبیر', href: '/editors-choice' },
       { id: 'nav-mascot', label: 'کاراکتر سه‌بعدی', href: '/mascot' },
     ],
     footerLinks: [
@@ -622,9 +668,12 @@ export const INITIAL_APP_STATE: AppDataState = {
       { id: 'ft-reviews', label: 'نقد و بررسی تخصصی', href: '/reviews' },
       { id: 'ft-trailers', label: 'گالری تریلرها', href: '/trailers' },
       { id: 'ft-editors', label: 'انتخاب سردبیر', href: '/editors-choice' },
+      { id: 'ft-compare', label: 'مقایسه بازی‌ها', href: '/compare' },
+      { id: 'ft-calendar', label: 'تقویم انتشار', href: '/calendar' },
     ],
     quickLinks: [
       { id: 'qk-home', label: 'صفحه اصلی', href: '/' },
+      { id: 'qk-saved', label: 'ذخیره‌شده‌ها و مدال‌ها', href: '/saved' },
       { id: 'qk-mascot', label: 'کاراکتر سه‌بعدی', href: '/mascot' },
     ],
     marqueeItems: [
@@ -651,6 +700,7 @@ export const INITIAL_APP_STATE: AppDataState = {
     newsletterDescription:
       'مهم‌ترین اخبار، بررسی‌ها و تاریخ انتشار بازی‌های جدید را مستقیم در ایمیل خود دریافت کنید.',
     copyrightText: '© ۱۴۰۵ مجله دنیای بازی — تمامی حقوق محفوظ است.',
+    heroBgImage: heroCitadelImg,
   },
   mediaItems: [],
   adminAuth: {
@@ -659,6 +709,13 @@ export const INITIAL_APP_STATE: AppDataState = {
     isDefaultPassword: true,
   },
   subscribers: ['reader@gamingworld.ir'],
+  bookmarks: [],
+  reminders: [],
+  comments: DEFAULT_COMMENTS,
+  weeklyPoll: DEFAULT_WEEKLY_POLL,
+  releaseCalendar: DEFAULT_CALENDAR_RELEASES,
+  readerStats: DEFAULT_READER_STATS,
+  engagementSettings: DEFAULT_ENGAGEMENT_SETTINGS,
 };
 
 export const STORAGE_KEY = 'gw_app_state_v2';

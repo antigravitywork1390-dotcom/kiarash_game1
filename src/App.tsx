@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   INITIAL_APP_STATE,
@@ -23,6 +23,13 @@ import {
 import { clearSession, getSavedSession, saveSession } from './utils/auth';
 import { auth } from './lib/firebase';
 import { applyPersianFontToDocument } from './lib/fonts';
+import {
+  applyColorThemeToDocument,
+  COLOR_THEME_STORAGE_KEY,
+  loadInitialColorTheme,
+  type ColorThemeId,
+} from './lib/themes';
+import { warmSiteImagesOnIdle } from './lib/preload';
 import {
   deleteHostedMedia,
   deleteMediaBlob,
@@ -51,6 +58,25 @@ import {
 import { SiteLayout } from './components/SiteChrome';
 import { HomepageView } from './components/HomepageView';
 import {
+  bookmarkKey,
+  DEFAULT_CALENDAR_RELEASES,
+  DEFAULT_COMMENTS,
+  DEFAULT_ENGAGEMENT_SETTINGS,
+  DEFAULT_READER_STATS,
+  DEFAULT_WEEKLY_POLL,
+  type BookmarkTargetType,
+  type CalendarRelease,
+  type CommentEntry,
+  type EngagementSettings,
+  type WeeklyPollSettings,
+} from './lib/engagement';
+import { playUiSound, setSoundEnabled } from './lib/sound';
+import {
+  CompareGamesPage,
+  ReleaseCalendarPage,
+  SavedLibraryPage,
+} from './components/ExtraPages';
+import {
   ArticleDetailPage,
   ArticlesArchivePage,
   EditorDetailPage,
@@ -62,6 +88,7 @@ import {
   ReviewSpotlightPage,
   TrailerDetailPage,
   TrailersArchivePage,
+  type CommentSubmitPayload,
 } from './components/PageViews';
 import { AdminCmsView } from './components/AdminCmsView';
 import { AdminLoginView } from './components/AdminLoginView';
@@ -144,6 +171,7 @@ function loadInitialData(): AppDataState {
           Array.isArray(parsed.siteChrome?.quickLinks) && parsed.siteChrome.quickLinks.length > 0
             ? parsed.siteChrome.quickLinks
             : INITIAL_APP_STATE.siteChrome.quickLinks,
+        heroBgImage: parsed.siteChrome?.heroBgImage || INITIAL_APP_STATE.siteChrome.heroBgImage,
       },
       mediaItems: Array.isArray(parsed.mediaItems) ? parsed.mediaItems : [],
       articles: Array.isArray(parsed.articles) ? parsed.articles : INITIAL_APP_STATE.articles,
@@ -155,6 +183,31 @@ function loadInitialData(): AppDataState {
       subscribers: Array.isArray(parsed.subscribers)
         ? parsed.subscribers
         : INITIAL_APP_STATE.subscribers,
+      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+      comments: Array.isArray(parsed.comments) ? parsed.comments : DEFAULT_COMMENTS,
+      weeklyPoll: parsed.weeklyPoll
+        ? {
+            ...DEFAULT_WEEKLY_POLL,
+            ...parsed.weeklyPoll,
+            options:
+              Array.isArray(parsed.weeklyPoll.options) && parsed.weeklyPoll.options.length > 0
+                ? parsed.weeklyPoll.options
+                : DEFAULT_WEEKLY_POLL.options,
+          }
+        : DEFAULT_WEEKLY_POLL,
+      releaseCalendar:
+        Array.isArray(parsed.releaseCalendar) && parsed.releaseCalendar.length > 0
+          ? parsed.releaseCalendar
+          : DEFAULT_CALENDAR_RELEASES,
+      readerStats: {
+        ...DEFAULT_READER_STATS,
+        ...(parsed.readerStats || {}),
+      },
+      engagementSettings: {
+        ...DEFAULT_ENGAGEMENT_SETTINGS,
+        ...(parsed.engagementSettings || {}),
+      },
     };
   } catch {
     return INITIAL_APP_STATE;
@@ -184,6 +237,11 @@ export default function App() {
 
   const [isDark, setIsDark] = useState<boolean>(() =>
     loadInitialTheme(loadInitialData().themeSeo.defaultTheme),
+  );
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
+  const [colorThemeId, setColorThemeId] = useState<ColorThemeId>(() =>
+    loadInitialColorTheme(loadInitialTheme(loadInitialData().themeSeo.defaultTheme)),
   );
   const [authReady, setAuthReady] = useState(false);
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState(false);
@@ -291,25 +349,34 @@ export default function App() {
     };
   }, []);
 
-  // Sync dark mode class on <html>
+  // Sync dark mode class and active 10-color theme palette on <html>
   useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    applyColorThemeToDocument(colorThemeId, isDark);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+      localStorage.setItem(COLOR_THEME_STORAGE_KEY, colorThemeId);
     } catch {
       // ignore storage errors
     }
-  }, [isDark]);
+  }, [colorThemeId, isDark]);
 
   // Apply active Persian font globally across the entire site and admin panel
   useEffect(() => {
     applyPersianFontToDocument(data.themeSeo.fontFamily);
   }, [data.themeSeo.fontFamily]);
+
+  // Sync synthesized Web Audio UI sound preference
+  useEffect(() => {
+    setSoundEnabled(data.engagementSettings?.soundEffectsEnabled ?? false);
+  }, [data.engagementSettings?.soundEffectsEnabled]);
+
+  // Pre-warm primary editorial images during browser idle time so link clicks paint immediately
+  const warmedRef = useRef(false);
+  useEffect(() => {
+    if (warmedRef.current) return;
+    warmedRef.current = true;
+    warmSiteImagesOnIdle(dataRef.current);
+  }, []);
 
   // Persist app state cache to localStorage
   useEffect(() => {
@@ -351,6 +418,12 @@ export default function App() {
       document.title = item ? `${item.title} | ${brand}` : `انتخاب سردبیر | ${brand}`;
     } else if (route.name === 'mascot') {
       document.title = `کاراکتر سه‌بعدی | ${brand}`;
+    } else if (route.name === 'compare') {
+      document.title = `مقایسه بازی‌ها | ${brand}`;
+    } else if (route.name === 'calendar') {
+      document.title = `تقویم انتشار بازی‌ها | ${brand}`;
+    } else if (route.name === 'saved') {
+      document.title = `ذخیره‌شده‌ها و مدال‌ها | ${brand}`;
     } else {
       document.title = data.themeSeo.seoTitle;
     }
@@ -410,7 +483,24 @@ export default function App() {
   }, [navigate]);
 
   const handleToggleTheme = useCallback(() => {
-    setIsDark((prev) => !prev);
+    setIsDark((prev) => {
+      const next = !prev;
+      applyColorThemeToDocument(colorThemeId, next);
+      return next;
+    });
+  }, [colorThemeId]);
+
+  const handleSelectColorTheme = useCallback((id: ColorThemeId, mode?: 'dark' | 'light') => {
+    const nextDark = mode ? mode === 'dark' : isDarkRef.current;
+    applyColorThemeToDocument(id, nextDark);
+    setColorThemeId(id);
+    if (mode) setIsDark(nextDark);
+    try {
+      localStorage.setItem(COLOR_THEME_STORAGE_KEY, id);
+      if (mode) localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const handleChangeAura = useCallback(
@@ -639,6 +729,128 @@ export default function App() {
     setData((prev) => ({ ...prev, siteChrome }));
   }, []);
 
+  const handleToggleSound = useCallback(() => {
+    setData((prev) => {
+      const current = prev.engagementSettings || DEFAULT_ENGAGEMENT_SETTINGS;
+      const nextEnabled = !current.soundEffectsEnabled;
+      setSoundEnabled(nextEnabled);
+      if (nextEnabled) playUiSound('chime');
+      return {
+        ...prev,
+        engagementSettings: { ...current, soundEffectsEnabled: nextEnabled },
+      };
+    });
+  }, []);
+
+  const handleToggleBookmark = useCallback((type: BookmarkTargetType, id: string) => {
+    const key = bookmarkKey(type, id);
+    setData((prev) => {
+      const list = prev.bookmarks || [];
+      const exists = list.some((b) => b.key === key);
+      const nextBookmarks = exists
+        ? list.filter((b) => b.key !== key)
+        : [{ key, type, id, savedAt: new Date().toISOString() }, ...list];
+      return { ...prev, bookmarks: nextBookmarks };
+    });
+  }, []);
+
+  const handleToggleReminder = useCallback((releaseId: string) => {
+    setData((prev) => {
+      const list = prev.reminders || [];
+      const exists = list.includes(releaseId);
+      const nextReminders = exists
+        ? list.filter((r) => r !== releaseId)
+        : [...list, releaseId];
+      return { ...prev, reminders: nextReminders };
+    });
+  }, []);
+
+  const handleVotePoll = useCallback((optionId: string) => {
+    setData((prev) => {
+      const poll = prev.weeklyPoll || DEFAULT_WEEKLY_POLL;
+      if (poll.userVotedOptionId === optionId) return prev;
+      const nextOptions = poll.options.map((opt) => {
+        if (opt.id === optionId) return { ...opt, votes: opt.votes + 1 };
+        if (poll.userVotedOptionId && opt.id === poll.userVotedOptionId) {
+          return { ...opt, votes: Math.max(0, opt.votes - 1) };
+        }
+        return opt;
+      });
+      const stats = prev.readerStats || DEFAULT_READER_STATS;
+      return {
+        ...prev,
+        weeklyPoll: { ...poll, options: nextOptions, userVotedOptionId: optionId },
+        readerStats: { ...stats, votesCast: stats.votesCast + (poll.userVotedOptionId ? 0 : 1) },
+      };
+    });
+  }, []);
+
+  const handleAddComment = useCallback((payload: CommentSubmitPayload) => {
+    const autoApprove = dataRef.current.engagementSettings?.autoApproveComments ?? true;
+    const entry: CommentEntry = {
+      id: `cmt-${Date.now()}`,
+      ...payload,
+      createdAt: 'لحظاتی پیش',
+      approved: autoApprove,
+    };
+    setData((prev) => {
+      const stats = prev.readerStats || DEFAULT_READER_STATS;
+      return {
+        ...prev,
+        comments: [entry, ...(prev.comments || [])],
+        readerStats: { ...stats, commentsPosted: stats.commentsPosted + 1 },
+      };
+    });
+  }, []);
+
+  const handleUpdateComment = useCallback((id: string, patch: Partial<CommentEntry>) => {
+    setData((prev) => ({
+      ...prev,
+      comments: (prev.comments || []).map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    }));
+  }, []);
+
+  const handleDeleteComment = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      comments: (prev.comments || []).filter((c) => c.id !== id),
+    }));
+  }, []);
+
+  const handleUpdateWeeklyPoll = useCallback((weeklyPoll: WeeklyPollSettings) => {
+    setData((prev) => ({ ...prev, weeklyPoll }));
+  }, []);
+
+  const handleUpdateReleaseCalendar = useCallback((releaseCalendar: CalendarRelease[]) => {
+    setData((prev) => ({ ...prev, releaseCalendar }));
+  }, []);
+
+  const handleUpdateEngagementSettings = useCallback((engagementSettings: EngagementSettings) => {
+    setSoundEnabled(engagementSettings.soundEffectsEnabled);
+    setData((prev) => ({ ...prev, engagementSettings }));
+  }, []);
+
+  const handleRecordArticleRead = useCallback(() => {
+    setData((prev) => {
+      const stats = prev.readerStats || DEFAULT_READER_STATS;
+      return { ...prev, readerStats: { ...stats, articlesRead: stats.articlesRead + 1 } };
+    });
+  }, []);
+
+  const handleRecordCompare = useCallback(() => {
+    setData((prev) => {
+      const stats = prev.readerStats || DEFAULT_READER_STATS;
+      return { ...prev, readerStats: { ...stats, gamesCompared: stats.gamesCompared + 1 } };
+    });
+  }, []);
+
+  const handleRecordCardDownload = useCallback(() => {
+    setData((prev) => {
+      const stats = prev.readerStats || DEFAULT_READER_STATS;
+      return { ...prev, readerStats: { ...stats, cardsDownloaded: stats.cardsDownloaded + 1 } };
+    });
+  }, []);
+
   const handleAddMedia = useCallback((item: MediaItem) => {
     setData((prev) => ({ ...prev, mediaItems: [item, ...prev.mediaItems] }));
   }, []);
@@ -675,104 +887,144 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence mode="wait">
-        {view === 'cms' ? (
-          isAuthenticated ? (
-            <motion.div
-              key="view-cms"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <AdminCmsView
+      {view === 'cms' ? (
+        isAuthenticated ? (
+          <div key="view-cms">
+            <AdminCmsView
+              data={data}
+              isDark={isDark}
+              colorThemeId={colorThemeId}
+              onSelectColorTheme={handleSelectColorTheme}
+              onToggleTheme={handleToggleTheme}
+              onBackToSite={handleBackToSite}
+              onLogout={handleLogout}
+              onAddArticle={handleAddArticle}
+              onUpdateArticle={handleUpdateArticle}
+              onDeleteArticle={handleDeleteArticle}
+              onAddGame={handleAddGame}
+              onUpdateGame={handleUpdateGame}
+              onDeleteGame={handleDeleteGame}
+              onUpdateReviewSpotlight={handleUpdateReviewSpotlight}
+              onUpdateUpcomingShowcase={handleUpdateUpcomingShowcase}
+              onUpdateMascotHero={handleUpdateMascotHero}
+              onUpdateThemeSeo={handleUpdateThemeSeo}
+              onUpdateAdminAuth={handleUpdateAdminAuth}
+              onAddTrailer={handleAddTrailer}
+              onUpdateTrailer={handleUpdateTrailer}
+              onDeleteTrailer={handleDeleteTrailer}
+              onAddPick={handleAddPick}
+              onUpdatePick={handleUpdatePick}
+              onDeletePick={handleDeletePick}
+              onUpdateSiteChrome={handleUpdateSiteChrome}
+              onUpdateWeeklyPoll={handleUpdateWeeklyPoll}
+              onUpdateReleaseCalendar={handleUpdateReleaseCalendar}
+              onUpdateEngagementSettings={handleUpdateEngagementSettings}
+              onUpdateComment={handleUpdateComment}
+              onDeleteComment={handleDeleteComment}
+              onAddMedia={handleAddMedia}
+              onDeleteMedia={handleDeleteMedia}
+              onResetDefaults={handleResetDefaults}
+            />
+          </div>
+        ) : (
+          <div key="view-cms-login">
+            <AdminLoginView
+              adminAuth={data.adminAuth}
+              isDark={isDark}
+              colorThemeId={colorThemeId}
+              onSelectColorTheme={handleSelectColorTheme}
+              onToggleTheme={handleToggleTheme}
+              onSuccess={handleLoginSuccess}
+              onBackToSite={handleBackToSite}
+            />
+          </div>
+        )
+      ) : (
+        <div key="view-site">
+          <SiteLayout
+            data={data}
+            route={route}
+            isDark={isDark}
+            colorThemeId={colorThemeId}
+            soundEnabled={data.engagementSettings?.soundEffectsEnabled ?? false}
+            onToggleSound={handleToggleSound}
+            onSelectColorTheme={handleSelectColorTheme}
+            onToggleTheme={handleToggleTheme}
+            onOpenCms={handleOpenCms}
+            onSubscribe={handleSubscribe}
+          >
+            {route.name === 'home' && (
+              <HomepageView
                 data={data}
                 isDark={isDark}
-                onToggleTheme={handleToggleTheme}
-                onBackToSite={handleBackToSite}
-                onLogout={handleLogout}
-                onAddArticle={handleAddArticle}
-                onUpdateArticle={handleUpdateArticle}
-                onDeleteArticle={handleDeleteArticle}
-                onAddGame={handleAddGame}
-                onUpdateGame={handleUpdateGame}
-                onDeleteGame={handleDeleteGame}
-                onUpdateReviewSpotlight={handleUpdateReviewSpotlight}
-                onUpdateUpcomingShowcase={handleUpdateUpcomingShowcase}
-                onUpdateMascotHero={handleUpdateMascotHero}
-                onUpdateThemeSeo={handleUpdateThemeSeo}
-                onUpdateAdminAuth={handleUpdateAdminAuth}
-                onAddTrailer={handleAddTrailer}
-                onUpdateTrailer={handleUpdateTrailer}
-                onDeleteTrailer={handleDeleteTrailer}
-                onAddPick={handleAddPick}
-                onUpdatePick={handleUpdatePick}
-                onDeletePick={handleDeletePick}
-                onUpdateSiteChrome={handleUpdateSiteChrome}
-                onAddMedia={handleAddMedia}
-                onDeleteMedia={handleDeleteMedia}
-                onResetDefaults={handleResetDefaults}
+                onChangeAura={handleChangeAura}
+                onToggleBookmark={handleToggleBookmark}
+                onVotePoll={handleVotePoll}
               />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="view-cms-login"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <AdminLoginView
-                adminAuth={data.adminAuth}
-                isDark={isDark}
-                onToggleTheme={handleToggleTheme}
-                onSuccess={handleLoginSuccess}
-                onBackToSite={handleBackToSite}
+            )}
+            {route.name === 'articles' && (
+              <ArticlesArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+            )}
+            {route.name === 'article-detail' && (
+              <ArticleDetailPage
+                data={data}
+                slug={route.slug}
+                onToggleBookmark={handleToggleBookmark}
+                onAddComment={handleAddComment}
+                onRecordArticleRead={handleRecordArticleRead}
               />
-            </motion.div>
-          )
-        ) : (
-          <motion.div
-            key="view-site"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <SiteLayout
-              data={data}
-              route={route}
-              isDark={isDark}
-              onToggleTheme={handleToggleTheme}
-              onOpenCms={handleOpenCms}
-              onSubscribe={handleSubscribe}
-            >
-              {route.name === 'home' && (
-                <HomepageView data={data} isDark={isDark} onChangeAura={handleChangeAura} />
-              )}
-              {route.name === 'articles' && <ArticlesArchivePage data={data} />}
-              {route.name === 'article-detail' && (
-                <ArticleDetailPage data={data} slug={route.slug} />
-              )}
-              {route.name === 'games' && <GamesArchivePage data={data} />}
-              {route.name === 'game-detail' && <GameDetailPage data={data} slug={route.slug} />}
-              {route.name === 'trailers' && <TrailersArchivePage data={data} />}
-              {route.name === 'trailer-detail' && (
-                <TrailerDetailPage data={data} slug={route.slug} />
-              )}
-              {route.name === 'reviews' && <ReviewSpotlightPage data={data} />}
-              {route.name === 'editors' && <EditorsArchivePage data={data} />}
-              {route.name === 'editor-detail' && (
-                <EditorDetailPage data={data} slug={route.slug} />
-              )}
-              {route.name === 'mascot' && (
-                <MascotLabPage data={data} onChangeAura={handleChangeAura} />
-              )}
-              {route.name === 'not-found' && <NotFoundPage path={route.path} />}
-            </SiteLayout>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
+            {route.name === 'games' && (
+              <GamesArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+            )}
+            {route.name === 'game-detail' && (
+              <GameDetailPage
+                data={data}
+                slug={route.slug}
+                onToggleBookmark={handleToggleBookmark}
+                onAddComment={handleAddComment}
+                onRecordCardDownload={handleRecordCardDownload}
+              />
+            )}
+            {route.name === 'trailers' && (
+              <TrailersArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+            )}
+            {route.name === 'trailer-detail' && (
+              <TrailerDetailPage data={data} slug={route.slug} />
+            )}
+            {route.name === 'reviews' && (
+              <ReviewSpotlightPage data={data} onRecordCardDownload={handleRecordCardDownload} />
+            )}
+            {route.name === 'editors' && <EditorsArchivePage data={data} />}
+            {route.name === 'editor-detail' && (
+              <EditorDetailPage
+                data={data}
+                slug={route.slug}
+                onToggleBookmark={handleToggleBookmark}
+                onAddComment={handleAddComment}
+                onRecordArticleRead={handleRecordArticleRead}
+              />
+            )}
+            {route.name === 'mascot' && (
+              <MascotLabPage data={data} onChangeAura={handleChangeAura} />
+            )}
+            {route.name === 'compare' && (
+              <CompareGamesPage data={data} onRecordCompare={handleRecordCompare} />
+            )}
+            {route.name === 'calendar' && (
+              <ReleaseCalendarPage data={data} onToggleReminder={handleToggleReminder} />
+            )}
+            {route.name === 'saved' && (
+              <SavedLibraryPage
+                data={data}
+                onToggleBookmark={handleToggleBookmark}
+                onToggleReminder={handleToggleReminder}
+              />
+            )}
+            {route.name === 'not-found' && <NotFoundPage path={route.path} />}
+          </SiteLayout>
+        </div>
+      )}
     </MotionConfig>
   );
 }

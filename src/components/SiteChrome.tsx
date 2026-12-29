@@ -16,6 +16,9 @@ import {
   PlayCircle,
   Globe,
   Share2,
+  Bookmark,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { IMAGES, INITIAL_APP_STATE, type AppDataState } from '../data/initialData';
 import {
@@ -25,13 +28,22 @@ import {
   sanitizeSiteHref,
   type AppRoute,
 } from '../lib/routing';
+import { preloadRouteAssets } from '../lib/preload';
+import { playUiSound } from '../lib/sound';
+import type { ColorThemeId } from '../lib/themes';
 import { ResilientImage } from './ResilientImage';
 import { ScrollProgressBar } from './MotionPrimitives';
+import { ThemePickerButton } from './ThemePickerButton';
+import { QuickSearchModal } from './QuickSearchModal';
 
 interface SiteLayoutProps {
   data: AppDataState;
   route: AppRoute;
   isDark: boolean;
+  colorThemeId: ColorThemeId;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onSelectColorTheme: (id: ColorThemeId, mode?: 'dark' | 'light') => void;
   onToggleTheme: () => void;
   onOpenCms: () => void;
   onSubscribe: (email: string) => boolean;
@@ -42,6 +54,10 @@ export function SiteLayout({
   data,
   route,
   isDark,
+  colorThemeId,
+  soundEnabled,
+  onToggleSound,
+  onSelectColorTheme,
   onToggleTheme,
   onOpenCms,
   onSubscribe,
@@ -49,7 +65,9 @@ export function SiteLayout({
 }: SiteLayoutProps) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'saved' | 'exists'>('idle');
@@ -60,6 +78,8 @@ export function SiteLayout({
     const onScroll = () => {
       setIsScrolled(window.scrollY > 18);
       setShowBackToTop(window.scrollY > 480);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -67,7 +87,26 @@ export function SiteLayout({
   }, []);
 
   useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (!inField && e.key === '/') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
+
+  useEffect(() => {
     setMobileMenuOpen(false);
+    document.documentElement.classList.remove('gw-reading-focus');
   }, [route]);
 
   useEffect(() => {
@@ -137,11 +176,8 @@ export function SiteLayout({
       <ScrollProgressBar />
 
       {/* Shared Sticky Header */}
-      <motion.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+      <header
+        className={`sticky top-0 z-40 border-b transition-all duration-200 ${
           isScrolled
             ? 'border-light-outline-variant/90 dark:border-dark-outline-variant/90 bg-light-surface/94 dark:bg-dark-surface/94 backdrop-blur-xl shadow-md shadow-black/5 dark:shadow-black/30'
             : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface/82 dark:bg-dark-surface/82 backdrop-blur-md'
@@ -189,6 +225,9 @@ export function SiteLayout({
                   href={safeHref}
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noopener noreferrer' : undefined}
+                  onPointerEnter={() => !external && preloadRouteAssets(safeHref, data)}
+                  onTouchStart={() => !external && preloadRouteAssets(safeHref, data)}
+                  onFocus={() => !external && preloadRouteAssets(safeHref, data)}
                   onClick={(e) => handleLinkClick(e, safeHref)}
                   className={`relative px-3.5 py-2 rounded-full font-label text-label-sm transition-colors whitespace-nowrap shrink-0 ${
                     isActive
@@ -209,35 +248,56 @@ export function SiteLayout({
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <a
-              href="/games"
-              onClick={(e) => handleLinkClick(e, '/games')}
-              aria-label="جستجو در بازی‌ها"
-              title="برگه بازی‌ها و جستجو"
-              className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playUiSound('click');
+                setSearchOpen(true);
+              }}
+              aria-label="جستجوی سریع"
+              title="جستجوی سریع در کل سایت"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-primary transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px]" />
+            </button>
+
+            <a
+              href="/saved"
+              onClick={(e) => handleLinkClick(e, '/saved')}
+              aria-label="ذخیره‌شده‌ها و مدال‌ها"
+              title="ذخیره‌شده‌ها و مدال‌ها"
+              className="relative hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+            >
+              <Bookmark className="w-[17px] h-[17px]" />
+              {(data.bookmarks?.length || 0) > 0 && (
+                <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {data.bookmarks.length}
+                </span>
+              )}
             </a>
 
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               type="button"
-              onClick={onToggleTheme}
-              aria-label={isDark ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              title={isDark ? 'حالت روشن' : 'حالت تاریک'}
-              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/60 dark:hover:border-dark-primary/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={onToggleSound}
+              aria-label={soundEnabled ? 'قطع افکت صوتی' : 'فعال کردن افکت صوتی'}
+              title={soundEnabled ? 'افکت صوتی روشن' : 'افکت صوتی خاموش'}
+              className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-dark-primary" />
+              {soundEnabled ? (
+                <Volume2 className="w-[17px] h-[17px] text-light-primary dark:text-dark-primary" />
               ) : (
-                <Moon className="w-4 h-4 text-light-primary" />
+                <VolumeX className="w-[17px] h-[17px] opacity-60" />
               )}
-              <span className="font-label text-label-sm hidden 2xl:inline">
-                {isDark ? 'روشن' : 'تاریک'}
-              </span>
-            </motion.button>
+            </button>
+
+            <ThemePickerButton
+              colorThemeId={colorThemeId}
+              isDark={isDark}
+              onSelectColorTheme={onSelectColorTheme}
+              onToggleMode={onToggleTheme}
+              dropAlign="left"
+            />
 
             <motion.button
               whileHover={{ scale: 1.03, y: -1 }}
@@ -285,6 +345,8 @@ export function SiteLayout({
                       href={safeHref}
                       target={external ? '_blank' : undefined}
                       rel={external ? 'noopener noreferrer' : undefined}
+                      onPointerEnter={() => !external && preloadRouteAssets(safeHref, data)}
+                      onTouchStart={() => !external && preloadRouteAssets(safeHref, data)}
                       onClick={(e) => handleLinkClick(e, safeHref)}
                       className={`px-3.5 py-2.5 rounded-xl font-label text-label-lg flex items-center justify-between transition-colors ${
                         isActive
@@ -301,7 +363,7 @@ export function SiteLayout({
             </motion.nav>
           )}
         </AnimatePresence>
-      </motion.header>
+      </header>
 
       {/* Main Page Content */}
       <div className="flex-1">{children}</div>
@@ -388,6 +450,8 @@ export function SiteLayout({
                   href={safeHref}
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noopener noreferrer' : undefined}
+                  onPointerEnter={() => !external && preloadRouteAssets(safeHref, data)}
+                  onTouchStart={() => !external && preloadRouteAssets(safeHref, data)}
                   onClick={(e) => handleLinkClick(e, safeHref)}
                   className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
                 >
@@ -408,6 +472,8 @@ export function SiteLayout({
                   href={safeHref}
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noopener noreferrer' : undefined}
+                  onPointerEnter={() => !external && preloadRouteAssets(safeHref, data)}
+                  onTouchStart={() => !external && preloadRouteAssets(safeHref, data)}
                   onClick={(e) => handleLinkClick(e, safeHref)}
                   className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all w-fit"
                 >
@@ -428,7 +494,7 @@ export function SiteLayout({
               className="text-right font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:-translate-x-1 transition-all cursor-pointer w-fit inline-flex items-center gap-1.5"
             >
               {isDark ? <Sun className="w-4 h-4 text-dark-primary" /> : <Moon className="w-4 h-4 text-light-primary" />}
-              <span>{isDark ? 'حالت روشن' : 'حالت تاریک'}</span>
+              <span>{isDark ? 'تغییر روشنایی (روشن)' : 'تغییر روشنایی (تیره)'}</span>
             </button>
           </div>
 
@@ -502,12 +568,28 @@ export function SiteLayout({
             exit={{ opacity: 0, scale: 0.7, y: 16 }}
             onClick={scrollToTop}
             aria-label="بازگشت به بالا"
-            className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-lg flex items-center justify-center cursor-pointer"
+            className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 w-12 h-12 rounded-2xl bg-light-surface dark:bg-dark-surface-container text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant shadow-lg flex items-center justify-center cursor-pointer"
           >
-            <ArrowUp className="w-5 h-5" />
+            <svg viewBox="0 0 40 40" className="w-full h-full absolute inset-0 -rotate-90 pointer-events-none" aria-hidden="true">
+              <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeOpacity="0.16" strokeWidth="2.5" />
+              <circle
+                cx="20"
+                cy="20"
+                r="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={106.8}
+                strokeDashoffset={106.8 - (106.8 * scrollPct) / 100}
+              />
+            </svg>
+            <ArrowUp className="w-5 h-5 relative z-10" />
           </motion.button>
         )}
       </AnimatePresence>
+
+      <QuickSearchModal open={searchOpen} data={data} onClose={() => setSearchOpen(false)} />
 
       <AnimatePresence>
         {toast && (

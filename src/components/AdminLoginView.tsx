@@ -9,8 +9,6 @@ import {
   EyeOff,
   ArrowRight,
   AlertCircle,
-  Sun,
-  Moon,
   KeyRound,
   LogIn,
 } from 'lucide-react';
@@ -22,12 +20,16 @@ import {
 import { auth, googleProvider } from '../lib/firebase';
 import { isVerifiedAdminEmail } from '../services/firestoreService';
 import type { AdminAuthSettings } from '../data/initialData';
+import type { ColorThemeId } from '../lib/themes';
 import { MascotStage } from './MascotStage';
 import { AmbientParticles } from './MotionPrimitives';
+import { ThemePickerButton } from './ThemePickerButton';
 
 interface AdminLoginViewProps {
   adminAuth: AdminAuthSettings;
   isDark: boolean;
+  colorThemeId: ColorThemeId;
+  onSelectColorTheme: (id: ColorThemeId, mode?: 'dark' | 'light') => void;
   onToggleTheme: () => void;
   onSuccess: (remember: boolean) => void;
   onBackToSite: () => void;
@@ -36,6 +38,8 @@ interface AdminLoginViewProps {
 export function AdminLoginView({
   adminAuth,
   isDark,
+  colorThemeId,
+  onSelectColorTheme,
   onToggleTheme,
   onSuccess,
   onBackToSite,
@@ -111,21 +115,14 @@ export function AdminLoginView({
           <span className="sm:hidden">بازگشت</span>
         </button>
 
-        <motion.button
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.94 }}
-          type="button"
-          onClick={onToggleTheme}
-          aria-label="تغییر تم"
-          className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-gutter-md h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          {isDark ? (
-            <Sun className="w-4 h-4 text-dark-primary" />
-          ) : (
-            <Moon className="w-4 h-4 text-light-primary" />
-          )}
-          <span>{isDark ? 'حالت روشن' : 'حالت تاریک'}</span>
-        </motion.button>
+        <ThemePickerButton
+          colorThemeId={colorThemeId}
+          isDark={isDark}
+          onSelectColorTheme={onSelectColorTheme}
+          onToggleMode={onToggleTheme}
+          compact
+          dropAlign="left"
+        />
       </header>
 
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-gutter-lg py-gutter-lg">

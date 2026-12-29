@@ -1,17 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Bookmark,
+  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
   ChevronLeft,
   Clock,
   Copy,
+  Download,
   Gamepad2,
   Link2,
   Play,
+  Scale,
   Search,
+  Shuffle,
   User,
   AlertCircle,
   X,
@@ -23,6 +28,9 @@ import {
   type ContentCategory,
   type GameGenreKey,
 } from '../data/initialData';
+import type { BookmarkTargetType } from '../lib/engagement';
+import { downloadScoreCard } from '../lib/scoreCard';
+import { playUiSound } from '../lib/sound';
 import {
   getAbsoluteUrl,
   getArticleUrl,
@@ -39,6 +47,103 @@ import { ResilientImage } from './ResilientImage';
 import { CustomVideoPlayer } from './CustomVideoPlayer';
 import { MascotStage, type MascotMotionMode } from './MascotStage';
 import { AnimatedSectionHeading, TiltCard } from './MotionPrimitives';
+import { CommentsRatingSection } from './CommentsRatingSection';
+import { isItemBookmarked } from './ExtraPages';
+
+export type CommentSubmitPayload = {
+  targetType: 'article' | 'game' | 'pick';
+  targetId: string;
+  targetTitle: string;
+  authorName: string;
+  rating: number;
+  text: string;
+};
+
+type ReaderFontSize = 'sm' | 'md' | 'lg';
+
+function ReaderToolbar({
+  bookmarked,
+  onToggleBookmark,
+  fontSize,
+  onFontSizeChange,
+  focusMode,
+  onToggleFocus,
+}: {
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
+  fontSize: ReaderFontSize;
+  onFontSizeChange: (size: ReaderFontSize) => void;
+  focusMode: boolean;
+  onToggleFocus: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+      <div className="flex flex-wrap items-center gap-2">
+        {onToggleBookmark && (
+          <button
+            type="button"
+            onClick={() => {
+              onToggleBookmark();
+              playUiSound('bookmark');
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-label text-label-sm border transition-colors cursor-pointer ${
+              bookmarked
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                : 'bg-light-surface dark:bg-dark-surface border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
+            }`}
+          >
+            <Bookmark className={`w-4 h-4 ${bookmarked ? 'fill-current' : ''}`} />
+            <span>{bookmarked ? 'ذخیره شده' : 'ذخیره مطلب'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            onToggleFocus();
+            playUiSound('toggle');
+          }}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-label text-label-sm border transition-colors cursor-pointer ${
+            focusMode
+              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+              : 'bg-light-surface dark:bg-dark-surface border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>{focusMode ? 'خروج از مطالعه آرام' : 'حالت مطالعه آرام'}</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
+          اندازه متن:
+        </span>
+        {(
+          [
+            { key: 'sm', label: 'کوچک' },
+            { key: 'md', label: 'متوسط' },
+            { key: 'lg', label: 'بزرگ' },
+          ] as { key: ReaderFontSize; label: string }[]
+        ).map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            onClick={() => {
+              onFontSizeChange(s.key);
+              playUiSound('click');
+            }}
+            className={`px-2.5 py-1 rounded-lg font-label text-[12px] cursor-pointer transition-colors ${
+              fontSize === s.key
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function go(e: React.MouseEvent<HTMLAnchorElement>, path: string) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -131,7 +236,13 @@ export function NotFoundPage({ path }: { path: string }) {
 }
 
 /* ==================== ARTICLES ARCHIVE ==================== */
-export function ArticlesArchivePage({ data }: { data: AppDataState }) {
+export function ArticlesArchivePage({
+  data,
+  onToggleBookmark,
+}: {
+  data: AppDataState;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+}) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ContentCategory>('all');
@@ -162,7 +273,7 @@ export function ArticlesArchivePage({ data }: { data: AppDataState }) {
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
       <Breadcrumb items={[{ label: 'مقالات و اخبار' }]} />
       <div className="flex flex-col gap-5 mb-8">
-        <AnimatedSectionHeading kicker="آرشیو مقالات و گزارش‌ها" title={chrome.newsHeading} />
+        <AnimatedSectionHeading instant kicker="آرشیو مقالات و گزارش‌ها" title={chrome.newsHeading} />
         <CopyPermalinkButton path="/articles" />
 
         <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
@@ -243,12 +354,33 @@ export function ArticlesArchivePage({ data }: { data: AppDataState }) {
                     <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-light-surface/95 dark:bg-dark-surface/95 text-light-primary dark:text-dark-primary font-label text-[12px]">
                       {art.category}
                     </span>
-                    {art.videoUrl && (
-                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-dark-primary/95 text-dark-on-primary font-label text-[11px] inline-flex items-center gap-1 shadow">
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>ویدیو</span>
-                      </span>
-                    )}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      {art.videoUrl && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-dark-primary/95 text-dark-on-primary font-label text-[11px] inline-flex items-center gap-1 shadow">
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>ویدیو</span>
+                        </span>
+                      )}
+                      {onToggleBookmark && (
+                        <button
+                          type="button"
+                          aria-label="ذخیره مقاله"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onToggleBookmark('article', art.id);
+                            playUiSound('bookmark');
+                          }}
+                          className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-colors cursor-pointer ${
+                            isItemBookmarked(data, 'article', art.id)
+                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                              : 'bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
+                          }`}
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${isItemBookmarked(data, 'article', art.id) ? 'fill-current' : ''}`} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="p-gutter-md flex flex-col gap-2 flex-1">
                     <div className="flex items-center gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -274,11 +406,39 @@ export function ArticlesArchivePage({ data }: { data: AppDataState }) {
 }
 
 /* ==================== ARTICLE DETAIL PAGE ==================== */
-export function ArticleDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+export function ArticleDetailPage({
+  data,
+  slug,
+  onToggleBookmark,
+  onAddComment,
+  onRecordArticleRead,
+}: {
+  data: AppDataState;
+  slug: string;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+  onAddComment?: (payload: CommentSubmitPayload) => void;
+  onRecordArticleRead?: () => void;
+}) {
   const article = matchArticleBySlug(data.articles, slug);
+  const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
+  const [focusMode, setFocusMode] = useState(false);
+
+  useEffect(() => {
+    if (!article) return;
+    onRecordArticleRead?.();
+  }, [article?.id, onRecordArticleRead]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('gw-reading-focus', focusMode);
+    return () => {
+      document.documentElement.classList.remove('gw-reading-focus');
+    };
+  }, [focusMode]);
+
   if (!article) return <NotFoundPage path={`/articles/${slug}`} />;
 
   const url = getArticleUrl(article);
+  const bookmarked = isItemBookmarked(data, 'article', article.id);
   const related = data.articles
     .filter((a) => a.id !== article.id && a.status === 'published')
     .slice(0, 3);
@@ -309,6 +469,14 @@ export function ArticleDetailPage({ data, slug }: { data: AppDataState; slug: st
           </span>
         </div>
         <CopyPermalinkButton path={url} />
+        <ReaderToolbar
+          bookmarked={bookmarked}
+          onToggleBookmark={onToggleBookmark ? () => onToggleBookmark('article', article.id) : undefined}
+          fontSize={fontSize}
+          onFontSizeChange={setFontSize}
+          focusMode={focusMode}
+          onToggleFocus={() => setFocusMode((v) => !v)}
+        />
       </div>
 
       {article.videoUrl ? (
@@ -334,18 +502,25 @@ export function ArticleDetailPage({ data, slug }: { data: AppDataState; slug: st
         {article.summary}
       </p>
 
-      <article className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <article
+        data-read-size={fontSize}
+        className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      >
         {article.content.split('\n\n').map((para, idx) => (
-          <motion.p
-            key={idx}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.06 }}
-          >
-            {para}
-          </motion.p>
+          <p key={idx}>{para}</p>
         ))}
       </article>
+
+      {focusMode && (
+        <button
+          type="button"
+          onClick={() => setFocusMode(false)}
+          className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm shadow-xl cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+          <span>خروج از حالت مطالعه آرام</span>
+        </button>
+      )}
 
       <div className="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
         <a
@@ -357,6 +532,17 @@ export function ArticleDetailPage({ data, slug }: { data: AppDataState; slug: st
           <span>مشاهده همه مقالات</span>
         </a>
       </div>
+
+      {onAddComment && (
+        <CommentsRatingSection
+          targetType="article"
+          targetId={article.id}
+          targetTitle={article.shortTitle || article.title}
+          comments={data.comments || []}
+          autoApprove={data.engagementSettings?.autoApproveComments ?? true}
+          onAddComment={onAddComment}
+        />
+      )}
 
       {related.length > 0 && (
         <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
@@ -403,12 +589,25 @@ const GENRE_FILTERS: { key: 'all' | GameGenreKey; label: string }[] = [
   { key: 'indie', label: 'مستقل' },
 ];
 
-export function GamesArchivePage({ data }: { data: AppDataState }) {
+export function GamesArchivePage({
+  data,
+  onToggleBookmark,
+}: {
+  data: AppDataState;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+}) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
   const [searchQuery, setSearchQuery] = useState('');
   const [platformFilter, setPlatformFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'score' | 'newest'>('score');
   const [genreFilter, setGenreFilter] = useState<'all' | GameGenreKey>('all');
+
+  const handleRandomGame = () => {
+    if (data.games.length === 0) return;
+    const pick = data.games[Math.floor(Math.random() * data.games.length)];
+    playUiSound('chime');
+    navigateTo(getGameUrl(pick));
+  };
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -430,7 +629,7 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
       <Breadcrumb items={[{ label: 'بازی‌ها' }]} />
       <div className="flex flex-col gap-5 mb-8">
-        <AnimatedSectionHeading kicker="فهرست کامل بازی‌ها" title={chrome.explorerHeading} />
+        <AnimatedSectionHeading instant kicker="فهرست کامل بازی‌ها" title={chrome.explorerHeading} />
         <CopyPermalinkButton path="/games" />
         <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -463,21 +662,41 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
               <option value="newest">جدیدترین انتشار</option>
             </select>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {GENRE_FILTERS.map((gf) => (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {GENRE_FILTERS.map((gf) => (
+                <button
+                  key={gf.key}
+                  type="button"
+                  onClick={() => setGenreFilter(gf.key)}
+                  className={`px-4 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
+                    genreFilter === gf.key
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                  }`}
+                >
+                  {gf.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={gf.key}
                 type="button"
-                onClick={() => setGenreFilter(gf.key)}
-                className={`px-4 py-1.5 rounded-full font-label text-label-sm cursor-pointer ${
-                  genreFilter === gf.key
-                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                    : 'bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant'
-                }`}
+                onClick={handleRandomGame}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-sm cursor-pointer"
               >
-                {gf.label}
+                <Shuffle className="w-3.5 h-3.5 text-light-primary dark:text-dark-primary" />
+                <span>پیشنهاد تصادفی</span>
               </button>
-            ))}
+              <a
+                href="/compare"
+                onClick={(e) => go(e, '/compare')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-light-primary/12 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-label-sm"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>مقایسه بازی‌ها</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -500,6 +719,25 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
                   <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-light-surface/95 dark:bg-dark-surface/90 font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums">
                     {game.score.toFixed(1)}
                   </span>
+                  {onToggleBookmark && (
+                    <button
+                      type="button"
+                      aria-label="ذخیره بازی"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onToggleBookmark('game', game.id);
+                        playUiSound('bookmark');
+                      }}
+                      className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-colors cursor-pointer ${
+                        isItemBookmarked(data, 'game', game.id)
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                          : 'bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
+                      }`}
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${isItemBookmarked(data, 'game', game.id) ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
                 <div className="p-gutter-md flex flex-col gap-1.5">
                   <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
@@ -522,12 +760,44 @@ export function GamesArchivePage({ data }: { data: AppDataState }) {
 }
 
 /* ==================== GAME DETAIL PAGE ==================== */
-export function GameDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+export function GameDetailPage({
+  data,
+  slug,
+  onToggleBookmark,
+  onAddComment,
+  onRecordCardDownload,
+}: {
+  data: AppDataState;
+  slug: string;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+  onAddComment?: (payload: CommentSubmitPayload) => void;
+  onRecordCardDownload?: () => void;
+}) {
   const game = matchGameBySlug(data.games, slug);
+  const [downloading, setDownloading] = useState(false);
   if (!game) return <NotFoundPage path={`/games/${slug}`} />;
 
   const url = getGameUrl(game);
+  const bookmarked = isItemBookmarked(data, 'game', game.id);
   const related = data.games.filter((g) => g.id !== game.id).slice(0, 4);
+
+  const handleDownloadCard = async () => {
+    setDownloading(true);
+    const ok = await downloadScoreCard({
+      title: game.title,
+      subtitle: game.summary,
+      score: game.score,
+      genreLabel: game.genreLabel,
+      platformText: game.platformText,
+      imageUrl: game.image,
+      brandName: data.siteChrome?.brandName || 'دنیای بازی',
+    });
+    setDownloading(false);
+    if (ok) {
+      playUiSound('success');
+      onRecordCardDownload?.();
+    }
+  };
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
@@ -557,9 +827,9 @@ export function GameDetailPage({ data, slug }: { data: AppDataState; slug: strin
           </div>
           <div className="w-full h-3 rounded-full bg-light-surface-container dark:bg-dark-surface-container-highest overflow-hidden">
             <motion.div
-              initial={{ width: 0 }}
+              initial={{ width: `${Math.min(100, game.score * 10)}%` }}
               animate={{ width: `${Math.min(100, game.score * 10)}%` }}
-              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.12 }}
               className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
             />
           </div>
@@ -578,6 +848,43 @@ export function GameDetailPage({ data, slug }: { data: AppDataState; slug: strin
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        {onToggleBookmark && (
+          <button
+            type="button"
+            onClick={() => {
+              onToggleBookmark('game', game.id);
+              playUiSound('bookmark');
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-label text-label-sm border cursor-pointer transition-colors ${
+              bookmarked
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
+            }`}
+          >
+            <Bookmark className={`w-4 h-4 ${bookmarked ? 'fill-current' : ''}`} />
+            <span>{bookmarked ? 'ذخیره شده' : 'ذخیره بازی'}</span>
+          </button>
+        )}
+        <a
+          href={`/compare?a=${encodeURIComponent(game.id)}`}
+          onClick={(e) => go(e, `/compare?a=${encodeURIComponent(game.id)}`)}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-sm"
+        >
+          <Scale className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+          <span>مقایسه با بازی دیگر</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => void handleDownloadCard()}
+          disabled={downloading}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer disabled:opacity-60"
+        >
+          <Download className="w-4 h-4" />
+          <span>{downloading ? 'در حال ساخت تصویر...' : 'دانلود کارت امتیاز'}</span>
+        </button>
       </div>
 
       <CopyPermalinkButton path={url} />
@@ -605,6 +912,17 @@ export function GameDetailPage({ data, slug }: { data: AppDataState; slug: strin
           <span>بازگشت به فهرست بازی‌ها</span>
         </a>
       </div>
+
+      {onAddComment && (
+        <CommentsRatingSection
+          targetType="game"
+          targetId={game.id}
+          targetTitle={game.shortTitle || game.title}
+          comments={data.comments || []}
+          autoApprove={data.engagementSettings?.autoApproveComments ?? true}
+          onAddComment={onAddComment}
+        />
+      )}
 
       {related.length > 0 && (
         <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
@@ -643,12 +961,18 @@ export function GameDetailPage({ data, slug }: { data: AppDataState; slug: strin
 }
 
 /* ==================== TRAILERS ARCHIVE & DETAIL ==================== */
-export function TrailersArchivePage({ data }: { data: AppDataState }) {
+export function TrailersArchivePage({
+  data,
+  onToggleBookmark,
+}: {
+  data: AppDataState;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+}) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
       <Breadcrumb items={[{ label: 'تریلرها' }]} />
-      <AnimatedSectionHeading kicker="گالری ویدیوها و تریلرها" title={chrome.trailersHeading} />
+      <AnimatedSectionHeading instant kicker="گالری ویدیوها و تریلرها" title={chrome.trailersHeading} />
       <CopyPermalinkButton path="/trailers" />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
         {data.trailers.map((tr) => {
@@ -670,6 +994,25 @@ export function TrailersArchivePage({ data }: { data: AppDataState }) {
                       <Play className="w-6 h-6 fill-current mr-[-2px]" />
                     </span>
                   </div>
+                  {onToggleBookmark && (
+                    <button
+                      type="button"
+                      aria-label="ذخیره تریلر"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onToggleBookmark('trailer', tr.id);
+                        playUiSound('bookmark');
+                      }}
+                      className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-colors cursor-pointer z-10 ${
+                        isItemBookmarked(data, 'trailer', tr.id)
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                          : 'bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant'
+                      }`}
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${isItemBookmarked(data, 'trailer', tr.id) ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
                 <div className="p-gutter-md flex flex-col gap-1">
                   <h2 className="font-title text-title-md">{tr.title}</h2>
@@ -763,12 +1106,50 @@ export function TrailerDetailPage({ data, slug }: { data: AppDataState; slug: st
 }
 
 /* ==================== SPOTLIGHT REVIEW PAGE ==================== */
-export function ReviewSpotlightPage({ data }: { data: AppDataState }) {
+export function ReviewSpotlightPage({
+  data,
+  onRecordCardDownload,
+}: {
+  data: AppDataState;
+  onRecordCardDownload?: () => void;
+}) {
   const review = data.reviewSpotlight;
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownloadCard = async () => {
+    setDownloading(true);
+    const ok = await downloadScoreCard({
+      title: review.title,
+      subtitle: review.summary,
+      score: review.score,
+      verdict: review.verdict,
+      genreLabel: 'نقد و بررسی ویژه',
+      platformText: `منتقد: ${review.critic}`,
+      imageUrl: review.image,
+      brandName: data.siteChrome?.brandName || 'دنیای بازی',
+    });
+    setDownloading(false);
+    if (ok) {
+      playUiSound('success');
+      onRecordCardDownload?.();
+    }
+  };
+
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
       <Breadcrumb items={[{ label: 'نقد و بررسی تخصصی' }]} />
-      <h1 className="font-display text-display-lg-mobile md:text-display-lg">{review.title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-display-lg-mobile md:text-display-lg">{review.title}</h1>
+        <button
+          type="button"
+          onClick={() => void handleDownloadCard()}
+          disabled={downloading}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm cursor-pointer disabled:opacity-60"
+        >
+          <Download className="w-4 h-4" />
+          <span>{downloading ? 'در حال ساخت تصویر...' : 'دانلود کارت امتیاز'}</span>
+        </button>
+      </div>
       <CopyPermalinkButton path="/reviews" />
       <div className="relative aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-lg">
         <ResilientImage src={review.image} alt={review.title} motionVariant="pan-left" className="w-full h-full object-cover" />
@@ -824,7 +1205,7 @@ export function EditorsArchivePage({ data }: { data: AppDataState }) {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
       <Breadcrumb items={[{ label: 'انتخاب سردبیر' }]} />
-      <AnimatedSectionHeading kicker="انتخاب سردبیر" title={chrome.editorsHeading} />
+      <AnimatedSectionHeading instant kicker="انتخاب سردبیر" title={chrome.editorsHeading} />
       <CopyPermalinkButton path="/editors-choice" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
         {data.editorialPicks.map((pick) => {
@@ -856,10 +1237,39 @@ export function EditorsArchivePage({ data }: { data: AppDataState }) {
   );
 }
 
-export function EditorDetailPage({ data, slug }: { data: AppDataState; slug: string }) {
+export function EditorDetailPage({
+  data,
+  slug,
+  onToggleBookmark,
+  onAddComment,
+  onRecordArticleRead,
+}: {
+  data: AppDataState;
+  slug: string;
+  onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
+  onAddComment?: (payload: CommentSubmitPayload) => void;
+  onRecordArticleRead?: () => void;
+}) {
   const pick = matchPickBySlug(data.editorialPicks, slug);
+  const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
+  const [focusMode, setFocusMode] = useState(false);
+
+  useEffect(() => {
+    if (!pick) return;
+    onRecordArticleRead?.();
+  }, [pick?.id, onRecordArticleRead]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('gw-reading-focus', focusMode);
+    return () => {
+      document.documentElement.classList.remove('gw-reading-focus');
+    };
+  }, [focusMode]);
+
   if (!pick) return <NotFoundPage path={`/editors-choice/${slug}`} />;
   const url = getPickUrl(pick);
+  const bookmarked = isItemBookmarked(data, 'pick', pick.id);
+
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-7">
       <Breadcrumb items={[{ label: 'انتخاب سردبیر', href: '/editors-choice' }, { label: pick.title }]} />
@@ -873,15 +1283,36 @@ export function EditorDetailPage({ data, slug }: { data: AppDataState; slug: str
         <span>زمان مطالعه: {pick.readTime}</span>
       </div>
       <CopyPermalinkButton path={url} />
+      <ReaderToolbar
+        bookmarked={bookmarked}
+        onToggleBookmark={onToggleBookmark ? () => onToggleBookmark('pick', pick.id) : undefined}
+        fontSize={fontSize}
+        onFontSizeChange={setFontSize}
+        focusMode={focusMode}
+        onToggleFocus={() => setFocusMode((v) => !v)}
+      />
       <div className="aspect-[616/353] w-full rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-md">
         <ResilientImage src={pick.image} alt={pick.title} motionVariant="drift" className="w-full h-full object-cover" />
       </div>
       <p className="font-title text-title-lg leading-relaxed">{pick.summary}</p>
-      <div className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <article
+        data-read-size={fontSize}
+        className="space-y-5 font-body text-body-lg leading-9 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      >
         {pick.content.split('\n\n').map((para, idx) => (
           <p key={idx}>{para}</p>
         ))}
-      </div>
+      </article>
+      {focusMode && (
+        <button
+          type="button"
+          onClick={() => setFocusMode(false)}
+          className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm shadow-xl cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+          <span>خروج از حالت مطالعه آرام</span>
+        </button>
+      )}
       <a
         href="/editors-choice"
         onClick={(e) => go(e, '/editors-choice')}
@@ -890,6 +1321,16 @@ export function EditorDetailPage({ data, slug }: { data: AppDataState; slug: str
         <ArrowRight className="w-4 h-4" />
         <span>بازگشت به انتخاب سردبیر</span>
       </a>
+      {onAddComment && (
+        <CommentsRatingSection
+          targetType="pick"
+          targetId={pick.id}
+          targetTitle={pick.title}
+          comments={data.comments || []}
+          autoApprove={data.engagementSettings?.autoApproveComments ?? true}
+          onAddComment={onAddComment}
+        />
+      )}
     </main>
   );
 }

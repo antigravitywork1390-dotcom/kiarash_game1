@@ -101,7 +101,7 @@ export function ResilientImage({
       src={resolvedSrc}
       alt={alt}
       loading={loading}
-      decoding="async"
+      decoding={loading === 'eager' ? 'sync' : 'async'}
       fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

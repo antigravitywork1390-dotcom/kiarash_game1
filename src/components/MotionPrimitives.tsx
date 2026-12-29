@@ -174,13 +174,34 @@ interface AnimatedSectionHeadingProps {
   kicker: string;
   title: string;
   className?: string;
+  instant?: boolean;
 }
 
 export function AnimatedSectionHeading({
   kicker,
   title,
   className = '',
+  instant = false,
 }: AnimatedSectionHeadingProps) {
+  if (instant) {
+    return (
+      <div className={className}>
+        <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary inline-block">
+          {kicker}
+        </span>
+        <div className="mt-gutter-xs">
+          <h2 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+            {title}
+          </h2>
+        </div>
+        <div
+          className="origin-right mt-3 h-[2px] w-20 rounded-full bg-light-primary/70 dark:bg-dark-primary/80"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={className}>
       <motion.span

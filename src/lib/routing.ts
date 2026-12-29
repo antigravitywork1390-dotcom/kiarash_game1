@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Article, EditorialPick, GameItem, TrailerItem } from '../data/initialData';
 
 export type AppRoute =
@@ -13,6 +14,9 @@ export type AppRoute =
   | { name: 'editors' }
   | { name: 'editor-detail'; slug: string }
   | { name: 'mascot' }
+  | { name: 'compare' }
+  | { name: 'calendar' }
+  | { name: 'saved' }
   | { name: 'cms' }
   | { name: 'not-found'; path: string };
 
@@ -91,6 +95,9 @@ export function parseRoute(pathname: string, hash = ''): AppRoute {
   if (normalized === '/reviews') return { name: 'reviews' };
   if (normalized === '/editors-choice' || normalized === '/editors') return { name: 'editors' };
   if (normalized === '/mascot') return { name: 'mascot' };
+  if (normalized === '/compare') return { name: 'compare' };
+  if (normalized === '/calendar') return { name: 'calendar' };
+  if (normalized === '/saved' || normalized === '/bookmarks') return { name: 'saved' };
 
   const safeDecode = (val: string) => {
     try {
@@ -133,7 +140,7 @@ export function navigateTo(path: string, options?: { replace?: boolean }) {
     window.history.pushState(null, '', target);
   }
   window.dispatchEvent(new Event(NAV_EVENT));
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  window.scrollTo(0, 0);
 }
 
 export function useAppRoute() {
@@ -145,7 +152,12 @@ export function useAppRoute() {
   const [route, setRoute] = useState<AppRoute>(readCurrent);
 
   useEffect(() => {
-    const sync = () => setRoute(readCurrent());
+    const sync = () => {
+      const next = readCurrent();
+      flushSync(() => {
+        setRoute(next);
+      });
+    };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     window.addEventListener(NAV_EVENT, sync);
@@ -245,6 +257,9 @@ export function isNavHrefActive(href: string, route: AppRoute): boolean {
     return route.name === 'editors' || route.name === 'editor-detail';
   }
   if (clean === '/mascot') return route.name === 'mascot';
+  if (clean === '/compare') return route.name === 'compare';
+  if (clean === '/calendar') return route.name === 'calendar';
+  if (clean === '/saved' || clean === '/bookmarks') return route.name === 'saved';
   return false;
 }
 
