@@ -38,55 +38,13 @@ interface TiltCardProps {
   onClick?: () => void;
 }
 
-export function TiltCard({ children, className = '', maxTilt = 7, onClick }: TiltCardProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const [glare, setGlare] = useState({ x: 50, y: 50, active: false });
-
-  const springCfg = { stiffness: 260, damping: 22, mass: 0.5 };
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [maxTilt, -maxTilt]), springCfg);
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-maxTilt, maxTilt]), springCfg);
-
-  const handleMove = (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el || !window.matchMedia('(pointer: fine)').matches) return;
-    const rect = el.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    mouseX.set(nx - 0.5);
-    mouseY.set(ny - 0.5);
-    setGlare({ x: nx * 100, y: ny * 100, active: true });
-  };
-
-  const handleLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-    setGlare((g) => ({ ...g, active: false }));
-  };
-
+export function TiltCard({ children, className = '', onClick }: TiltCardProps) {
   return (
-    <div style={{ perspective: 1000 }} className="h-full">
-      <motion.div
-        ref={ref}
-        onMouseMove={handleMove}
-        onMouseLeave={handleLeave}
-        onClick={onClick}
-        style={{ rotateX, rotateY }}
-        whileTap={onClick ? { scale: 0.985 } : undefined}
-        className={`relative overflow-hidden ${className}`}
-      >
-        {children}
-        {/* Dynamic specular glare */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300 z-20"
-          style={{
-            opacity: glare.active ? 1 : 0,
-            background: `radial-gradient(360px circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.16), transparent 65%)`,
-          }}
-        />
-      </motion.div>
+    <div
+      onClick={onClick}
+      className={`relative overflow-hidden transition-colors duration-200 ${className}`}
+    >
+      {children}
     </div>
   );
 }
@@ -351,25 +309,5 @@ const HERO_PARTICLES = [
 ];
 
 export function AmbientParticles() {
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none z-[1]" aria-hidden="true">
-      {HERO_PARTICLES.map((p, i) => (
-        <span
-          key={i}
-          className="particle-drift-anim absolute rounded-full bg-light-primary/35 dark:bg-dark-primary/50 blur-[0.5px]"
-          style={
-            {
-              top: p.top,
-              right: p.right,
-              left: p.left,
-              width: p.size,
-              height: p.size,
-              '--dur': p.dur,
-              '--delay': p.delay,
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
+  return null;
 }

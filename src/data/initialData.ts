@@ -255,6 +255,31 @@ export interface SiteChromeSettings {
   heroBgImage?: string;
 }
 
+export type StoryAccent = 'cyan' | 'blue' | 'violet' | 'amber' | 'rose' | 'emerald';
+
+export interface StoryItem {
+  id: string;
+  title: string;
+  caption: string;
+  author: string;
+  image: string;
+  linkHref?: string;
+  linkLabel?: string;
+  accent: StoryAccent;
+  createdAt: string;
+  likes: number;
+  isUserCreated?: boolean;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface AppDataState {
   articles: Article[];
   games: GameItem[];
@@ -275,6 +300,8 @@ export interface AppDataState {
   releaseCalendar: CalendarRelease[];
   readerStats: ReaderStats;
   engagementSettings: EngagementSettings;
+  stories: StoryItem[];
+  contactMessages: ContactMessage[];
 }
 
 export const INITIAL_APP_STATE: AppDataState = {
@@ -633,26 +660,26 @@ export const INITIAL_APP_STATE: AppDataState = {
     auraTone: 'primary',
     heroHeadline: 'جهانِ بازی‌ها؛ فراتر از مرزهای واقعیت',
     heroDescription:
-      'مجله تعاملی دنیای بازی با پوشش تخصصی جدیدترین آثار پلی‌استیشن، ایکس‌باکس و استیم، بررسی‌های عمیق، تریلرهای رسمی و همراهی کاراکتر سه‌بعدی اختصاصی شما.',
+      'مجله تخصصی KIARASH GAME با پوشش حرفه‌ای جدیدترین آثار پلی‌استیشن، ایکس‌باکس و استیم، نقد و بررسی‌های عمیق، تریلرهای رسمی و تجربه تعاملی نسل جدید.',
     breakingNews: 'ویژه‌نامه اختصاصی: بررسی آثار برتر پلی‌استیشن ۵، ایکس‌باکس و استیم با تصاویر رسمی',
   },
   themeSeo: {
     defaultTheme: 'dark',
     fontFamily: 'vazirmatn',
-    seoTitle: 'دنیای بازی — مجله تخصصی بازی‌های ویدیویی',
+    seoTitle: 'KIARASH GAME — مجله تخصصی بازی‌های ویدیویی',
     seoDescription:
       'مجله تخصصی بازی‌های ویدیویی با پوشش اخبار، بررسی‌ها و تریلرهای رسمی بازی‌های پلی‌استیشن، ایکس‌باکس و استیم.',
   },
   siteChrome: {
-    brandName: 'دنیای بازی',
+    brandName: 'KIARASH GAME',
     brandSubtitle: 'مجله تخصصی بازی‌های ویدیویی',
-    issueBadgeDark: 'نسخه تعاملی ۱۴۰۵',
+    issueBadgeDark: 'نسخه سینمایی ۱۴۰۵',
     issueBadgeLight: 'نسخه تحریریه روشن ۱۴۰۵',
     issueCode: 'شماره ۱۴۸ • نسخه فارسی',
-    heroPrimaryCta: 'کشف دنیای بازی',
+    heroPrimaryCta: 'مشاهده دنیای بازی‌ها',
     heroPrimaryHref: '/games',
-    heroSecondaryCta: 'تماشای تریلر ویژه',
-    heroSecondaryHref: '/trailers',
+    heroSecondaryCta: 'مشاهده آخرین اخبار',
+    heroSecondaryHref: '/articles',
     navLinks: [
       { id: 'nav-home', label: 'خانه', href: '/' },
       { id: 'nav-articles', label: 'مقالات', href: '/articles' },
@@ -699,7 +726,7 @@ export const INITIAL_APP_STATE: AppDataState = {
     newsletterTitle: 'خبرنامه هفتگی',
     newsletterDescription:
       'مهم‌ترین اخبار، بررسی‌ها و تاریخ انتشار بازی‌های جدید را مستقیم در ایمیل خود دریافت کنید.',
-    copyrightText: '© ۱۴۰۵ مجله دنیای بازی — تمامی حقوق محفوظ است.',
+    copyrightText: '© ۱۴۰۵ مجله KIARASH GAME — تمامی حقوق محفوظ است.',
     heroBgImage: heroCitadelImg,
   },
   mediaItems: [],
@@ -716,6 +743,81 @@ export const INITIAL_APP_STATE: AppDataState = {
   releaseCalendar: DEFAULT_CALENDAR_RELEASES,
   readerStats: DEFAULT_READER_STATS,
   engagementSettings: DEFAULT_ENGAGEMENT_SETTINGS,
+  stories: [
+    {
+      id: 'st-1',
+      title: 'الدن رینگ',
+      caption: 'باس‌فایت‌های به‌یادماندنی و دنیای عظیم سرزمین میان‌دشت با امتیاز ۹.۶ از تحریریه.',
+      author: 'کیارش',
+      image: cardDarkKnightImg,
+      linkHref: '/games/elden-ring',
+      linkLabel: 'مشاهده صفحه بازی',
+      accent: 'cyan',
+      createdAt: '۱ ساعت پیش',
+      likes: 128,
+    },
+    {
+      id: 'st-2',
+      title: 'شبح سوشیما',
+      caption: 'بازتاب نورپردازی طوفان و گرافیک نسل نهمی نسخه کامپیوتر و پلی‌استیشن ۵.',
+      author: 'تحریریه',
+      image: cardSamuraiImg,
+      linkHref: '/games/ghost-of-tsushima-directors-cut',
+      linkLabel: 'بررسی گرافیکی',
+      accent: 'rose',
+      createdAt: '۳ ساعت پیش',
+      likes: 96,
+    },
+    {
+      id: 'st-3',
+      title: 'دووم تاریک',
+      caption: 'پیش‌نمایش سپر اره‌ای و اکشن پرسرعت در تازه‌ترین اثر اکشن سال.',
+      author: 'آرمان',
+      image: cardOrbitalImg,
+      linkHref: '/trailers',
+      linkLabel: 'تماشای تریلر',
+      accent: 'amber',
+      createdAt: '۵ ساعت پیش',
+      likes: 84,
+    },
+    {
+      id: 'st-4',
+      title: 'فورزا هورایزن',
+      caption: 'رقابت در جاده‌های طلایی مکزیک با صدها خودروی لایسنس‌شده.',
+      author: 'کیان',
+      image: cardHypercarImg,
+      linkHref: '/games/forza-horizon-5',
+      linkLabel: 'جزئیات بازی',
+      accent: 'blue',
+      createdAt: 'دیروز',
+      likes: 73,
+    },
+    {
+      id: 'st-5',
+      title: 'هیدیس ۲',
+      caption: 'درخشش بازی‌های مستقل در استیم با روایت اساطیری و مبارزات سریع.',
+      author: 'نیلوفر',
+      image: cardMythicImg,
+      linkHref: '/games/hades-ii',
+      linkLabel: 'مطالعه نقد',
+      accent: 'violet',
+      createdAt: 'دیروز',
+      likes: 112,
+    },
+    {
+      id: 'st-6',
+      title: 'نظرسنجی هفته',
+      caption: 'بهترین بازی سال از نگاه شما کدام عنوان است؟ همین حالا رأی بدهید.',
+      author: 'انجمن',
+      image: heroCitadelImg,
+      linkHref: '/poll',
+      linkLabel: 'شرکت در نظرسنجی',
+      accent: 'emerald',
+      createdAt: 'امروز',
+      likes: 65,
+    },
+  ],
+  contactMessages: [],
 };
 
 export const STORAGE_KEY = 'gw_app_state_v2';

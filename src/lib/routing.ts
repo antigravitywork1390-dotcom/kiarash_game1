@@ -17,6 +17,9 @@ export type AppRoute =
   | { name: 'compare' }
   | { name: 'calendar' }
   | { name: 'saved' }
+  | { name: 'poll' }
+  | { name: 'about' }
+  | { name: 'contact' }
   | { name: 'cms' }
   | { name: 'not-found'; path: string };
 
@@ -98,6 +101,9 @@ export function parseRoute(pathname: string, hash = ''): AppRoute {
   if (normalized === '/compare') return { name: 'compare' };
   if (normalized === '/calendar') return { name: 'calendar' };
   if (normalized === '/saved' || normalized === '/bookmarks') return { name: 'saved' };
+  if (normalized === '/poll') return { name: 'poll' };
+  if (normalized === '/about') return { name: 'about' };
+  if (normalized === '/contact') return { name: 'contact' };
 
   const safeDecode = (val: string) => {
     try {
@@ -131,12 +137,18 @@ export function parseRoute(pathname: string, hash = ''): AppRoute {
   return { name: 'not-found', path: normalized };
 }
 
+export function getCurrentQueryParam(key: string): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get(key) || '';
+}
+
 export function navigateTo(path: string, options?: { replace?: boolean }) {
   if (typeof window === 'undefined') return;
   const target = path.startsWith('/') ? path : `/${path}`;
+  const current = `${window.location.pathname}${window.location.search}`;
   if (options?.replace) {
     window.history.replaceState(null, '', target);
-  } else if (window.location.pathname !== target || window.location.hash) {
+  } else if (current !== target || window.location.hash) {
     window.history.pushState(null, '', target);
   }
   window.dispatchEvent(new Event(NAV_EVENT));
@@ -149,13 +161,18 @@ export function useAppRoute() {
       ? ({ name: 'home' } as AppRoute)
       : parseRoute(window.location.pathname, window.location.hash);
 
+  const readSearch = () => (typeof window === 'undefined' ? '' : window.location.search);
+
   const [route, setRoute] = useState<AppRoute>(readCurrent);
+  const [search, setSearch] = useState<string>(readSearch);
 
   useEffect(() => {
     const sync = () => {
       const next = readCurrent();
+      const nextSearch = readSearch();
       flushSync(() => {
         setRoute(next);
+        setSearch(nextSearch);
       });
     };
     window.addEventListener('popstate', sync);
@@ -172,7 +189,7 @@ export function useAppRoute() {
     navigateTo(path, options);
   }, []);
 
-  return { route, navigate };
+  return { route, search, navigate };
 }
 
 export function matchArticleBySlug(articles: Article[], slug: string): Article | undefined {
@@ -241,7 +258,8 @@ export function isExternalHref(href: string): boolean {
 }
 
 export function isNavHrefActive(href: string, route: AppRoute): boolean {
-  const clean = sanitizeSiteHref(href).replace(/\/+$/, '') || '/';
+  const raw = sanitizeSiteHref(href).split('?')[0].split('#')[0];
+  const clean = raw.replace(/\/+$/, '') || '/';
   if (clean === '/') return route.name === 'home';
   if (clean === '/articles' || clean === '/news') {
     return route.name === 'articles' || route.name === 'article-detail';
@@ -260,6 +278,9 @@ export function isNavHrefActive(href: string, route: AppRoute): boolean {
   if (clean === '/compare') return route.name === 'compare';
   if (clean === '/calendar') return route.name === 'calendar';
   if (clean === '/saved' || clean === '/bookmarks') return route.name === 'saved';
+  if (clean === '/poll') return route.name === 'poll';
+  if (clean === '/about') return route.name === 'about';
+  if (clean === '/contact') return route.name === 'contact';
   return false;
 }
 

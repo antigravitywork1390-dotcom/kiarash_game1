@@ -70,12 +70,12 @@ export const COLOR_THEMES: ColorThemeOption[] = [
   },
   {
     id: 'cyan',
-    label: 'فیروزه‌ای اقیانوسی',
+    label: 'فیروزه‌ای کیارش',
     defaultMode: 'dark',
-    swatchPrimary: '#22d3ee',
-    swatchSecondary: '#0891b2',
-    swatchBgDark: '#061318',
-    swatchBgLight: '#f0fbff',
+    swatchPrimary: '#19D5E8',
+    swatchSecondary: '#2779FF',
+    swatchBgDark: '#07131B',
+    swatchBgLight: '#f0f8fb',
   },
   {
     id: 'rose',
@@ -117,7 +117,7 @@ export const COLOR_THEMES: ColorThemeOption[] = [
 
 export function resolveColorTheme(id?: string | null): ColorThemeOption {
   const clean = (id || '').trim().toLowerCase();
-  return COLOR_THEMES.find((t) => t.id === clean) || COLOR_THEMES[0];
+  return COLOR_THEMES.find((t) => t.id === clean) || COLOR_THEMES.find((t) => t.id === 'cyan') || COLOR_THEMES[0];
 }
 
 export function loadInitialColorTheme(isDarkFallback: boolean): ColorThemeId {
@@ -129,7 +129,7 @@ export function loadInitialColorTheme(isDarkFallback: boolean): ColorThemeId {
   } catch {
     // ignore storage errors
   }
-  return isDarkFallback ? 'blue' : 'crimson';
+  return isDarkFallback ? 'cyan' : 'cyan';
 }
 
 export function applyColorThemeToDocument(themeId: ColorThemeId, isDark: boolean): void {

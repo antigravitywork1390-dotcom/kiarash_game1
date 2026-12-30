@@ -12,11 +12,11 @@ export type ImageMotionVariant =
 
 const MOTION_CLASS_MAP: Record<ImageMotionVariant, string> = {
   none: '',
-  'pan-right': 'img-pan-right',
-  'pan-left': 'img-pan-left',
-  breathe: 'img-breathe-zoom',
-  drift: 'img-tilt-drift',
-  'ken-burns': 'ken-burns-anim',
+  'pan-right': '',
+  'pan-left': '',
+  breathe: '',
+  drift: '',
+  'ken-burns': '',
 };
 
 interface ResilientImageProps {

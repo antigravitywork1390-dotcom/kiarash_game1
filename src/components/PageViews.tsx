@@ -238,14 +238,25 @@ export function NotFoundPage({ path }: { path: string }) {
 /* ==================== ARTICLES ARCHIVE ==================== */
 export function ArticlesArchivePage({
   data,
+  search = '',
   onToggleBookmark,
 }: {
   data: AppDataState;
+  search?: string;
   onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
 }) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ContentCategory>('all');
+
+  useEffect(() => {
+    const param = new URLSearchParams(search).get('cat') || '';
+    if (param === 'news') setCategory('گزارش ویژه');
+    else if (param === 'analysis') setCategory('نقد و بررسی');
+    else if (param === 'features') setCategory('صنعت گیم');
+    else if (param === 'guides') setCategory('پیش‌نمایش');
+    else setCategory('all');
+  }, [search]);
 
   const published = useMemo(
     () => data.articles.filter((a) => a.status === 'published'),
@@ -269,11 +280,14 @@ export function ArticlesArchivePage({
     });
   }, [published, query, category]);
 
+  const lead = filtered[0];
+  const rest = filtered.slice(1);
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
-      <Breadcrumb items={[{ label: 'مقالات و اخبار' }]} />
+      <Breadcrumb items={[{ label: 'اخبار و مقالات' }]} />
       <div className="flex flex-col gap-5 mb-8">
-        <AnimatedSectionHeading instant kicker="آرشیو مقالات و گزارش‌ها" title={chrome.newsHeading} />
+        <AnimatedSectionHeading instant kicker="مجله خبری و تحلیلی" title={chrome.newsHeading} />
         <CopyPermalinkButton path="/articles" />
 
         <div className="p-4 sm:p-5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
@@ -331,16 +345,53 @@ export function ArticlesArchivePage({
           مقاله‌ای با این فیلتر پیدا نشد.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-          {filtered.map((art) => {
-            const href = getArticleUrl(art);
-            return (
-              <a
-                key={art.id}
-                href={href}
-                onClick={(e) => go(e, href)}
-                className="block h-full group"
-              >
+        <div className="flex flex-col gap-8">
+          {/* Editorial Lead Feature */}
+          {lead && (
+            <a
+              href={getArticleUrl(lead)}
+              onClick={(e) => go(e, getArticleUrl(lead))}
+              className="group grid grid-cols-1 lg:grid-cols-12 gap-0 rounded-2xl overflow-hidden bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+            >
+              <div className="lg:col-span-7 relative aspect-[16/9] lg:aspect-auto lg:min-h-[300px] overflow-hidden">
+                <ResilientImage
+                  src={lead.image}
+                  alt={lead.title}
+                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-center gap-3.5">
+                <div className="flex items-center gap-2 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                  <span>{lead.category}</span>
+                  <span>·</span>
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
+                    {lead.date}
+                  </span>
+                </div>
+                <h2 className="font-display text-headline-md sm:text-headline-lg group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors text-balance">
+                  {lead.title}
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  {lead.summary}
+                </p>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant pt-2">
+                  نویسنده: {lead.author} · زمان مطالعه: {lead.readTime}
+                </span>
+              </div>
+            </a>
+          )}
+
+          {/* Secondary Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+            {rest.map((art) => {
+              const href = getArticleUrl(art);
+              return (
+                <a
+                  key={art.id}
+                  href={href}
+                  onClick={(e) => go(e, href)}
+                  className="block h-full group"
+                >
                 <TiltCard
                   maxTilt={5}
                   className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between hover:border-light-primary dark:hover:border-dark-primary transition-colors shadow-sm"
@@ -399,6 +450,7 @@ export function ArticlesArchivePage({
               </a>
             );
           })}
+          </div>
         </div>
       )}
     </main>
@@ -591,9 +643,11 @@ const GENRE_FILTERS: { key: 'all' | GameGenreKey; label: string }[] = [
 
 export function GamesArchivePage({
   data,
+  search = '',
   onToggleBookmark,
 }: {
   data: AppDataState;
+  search?: string;
   onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
 }) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
@@ -601,6 +655,33 @@ export function GamesArchivePage({
   const [platformFilter, setPlatformFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'score' | 'newest'>('score');
   const [genreFilter, setGenreFilter] = useState<'all' | GameGenreKey>('all');
+  const [specialTag, setSpecialTag] = useState<'none' | 'top' | 'openworld' | 'horror'>('none');
+
+  useEffect(() => {
+    const param = new URLSearchParams(search).get('filter') || '';
+    setSpecialTag('none');
+    if (param === 'top') {
+      setGenreFilter('all');
+      setSortBy('score');
+      setSpecialTag('top');
+    } else if (param === 'new') {
+      setGenreFilter('all');
+      setSortBy('newest');
+    } else if (param === 'indie') {
+      setGenreFilter('indie');
+    } else if (param === 'action') {
+      setGenreFilter('rpg');
+    } else if (param === 'openworld') {
+      setGenreFilter('all');
+      setSpecialTag('openworld');
+    } else if (param === 'horror') {
+      setGenreFilter('all');
+      setSpecialTag('horror');
+    } else {
+      setGenreFilter('all');
+      setSortBy('score');
+    }
+  }, [search]);
 
   const handleRandomGame = () => {
     if (data.games.length === 0) return;
@@ -620,10 +701,18 @@ export function GamesArchivePage({
           g.genreLabel.toLowerCase().includes(q);
         const matchG = genreFilter === 'all' || g.genre === genreFilter;
         const matchP = platformFilter === 'all' || g.platforms.includes(platformFilter);
-        return matchQ && matchG && matchP;
+        const matchSpecial =
+          specialTag === 'none'
+            ? true
+            : specialTag === 'top'
+              ? g.score >= 9.2
+              : specialTag === 'openworld'
+                ? /جهان‌باز|جهان باز|کاوش|مکزیک|سرزمین/.test(`${g.summary} ${g.fullReview} ${g.genreLabel}`)
+                : /ترسناک|تاریک|بقا|وحشت|سیاه/.test(`${g.summary} ${g.fullReview} ${g.genreLabel}`);
+        return matchQ && matchG && matchP && matchSpecial;
       })
       .sort((a, b) => (sortBy === 'score' ? b.score - a.score : b.releaseOrder - a.releaseOrder));
-  }, [data.games, searchQuery, platformFilter, genreFilter, sortBy]);
+  }, [data.games, searchQuery, platformFilter, genreFilter, sortBy, specialTag]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10">
@@ -963,68 +1052,168 @@ export function GameDetailPage({
 /* ==================== TRAILERS ARCHIVE & DETAIL ==================== */
 export function TrailersArchivePage({
   data,
+  search = '',
   onToggleBookmark,
 }: {
   data: AppDataState;
+  search?: string;
   onToggleBookmark?: (type: BookmarkTargetType, id: string) => void;
 }) {
   const chrome = data.siteChrome || INITIAL_APP_STATE.siteChrome;
+  const [tab, setTab] = useState<'official' | 'gameplay' | 'gallery'>('official');
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string } | null>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(search).get('tab') || '';
+    if (param === 'gameplay') setTab('gameplay');
+    else if (param === 'gallery') setTab('gallery');
+    else setTab('official');
+  }, [search]);
+
+  const galleryItems = useMemo(
+    () => [
+      ...data.games.map((g) => ({ id: `gal-${g.id}`, title: g.title, subtitle: g.genreLabel, src: g.image })),
+      ...data.trailers.map((t) => ({ id: `gal-${t.id}`, title: t.title, subtitle: t.tag, src: t.image })),
+    ],
+    [data.games, data.trailers],
+  );
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-10 flex flex-col gap-8">
-      <Breadcrumb items={[{ label: 'تریلرها' }]} />
-      <AnimatedSectionHeading instant kicker="گالری ویدیوها و تریلرها" title={chrome.trailersHeading} />
+      <Breadcrumb items={[{ label: 'تریلر و گالری' }]} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <AnimatedSectionHeading instant kicker="گالری رسانه‌ای KIARASH GAME" title={chrome.trailersHeading} />
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { key: 'official', label: 'تریلرهای رسمی' },
+              { key: 'gameplay', label: 'ویدیوهای گیم‌پلی' },
+              { key: 'gallery', label: 'تصاویر بازی‌ها' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={`px-4 py-2 rounded-full font-label text-label-sm cursor-pointer transition-colors ${
+                tab === item.key
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <CopyPermalinkButton path="/trailers" />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-        {data.trailers.map((tr) => {
-          const href = getTrailerUrl(tr);
-          return (
-            <a key={tr.id} href={href} onClick={(e) => go(e, href)} className="group block">
-              <TiltCard
-                maxTilt={5}
-                className="h-full rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden hover:border-light-primary dark:hover:border-dark-primary"
-              >
-                <div className="relative aspect-video overflow-hidden">
-                  <ResilientImage
-                    src={tr.image}
-                    alt={tr.title}
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 flex items-center justify-center transition-colors">
-                    <span className="w-14 h-14 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-lg">
-                      <Play className="w-6 h-6 fill-current mr-[-2px]" />
+
+      {tab === 'gallery' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {galleryItems.map((img) => (
+            <button
+              key={img.id}
+              type="button"
+              onClick={() => setLightboxImage({ src: img.src, title: img.title })}
+              className="group text-right rounded-2xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
+            >
+              <div className="aspect-[16/10] overflow-hidden">
+                <ResilientImage
+                  src={img.src}
+                  alt={img.title}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="p-4">
+                <h2 className="font-title text-title-md truncate">{img.title}</h2>
+                <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {img.subtitle}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+          {data.trailers.map((tr) => {
+            const href = getTrailerUrl(tr);
+            return (
+              <a key={tr.id} href={href} onClick={(e) => go(e, href)} className="group block">
+                <TiltCard className="h-full rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden hover:border-light-primary dark:hover:border-dark-primary">
+                  <div className="relative aspect-video overflow-hidden">
+                    <ResilientImage
+                      src={tr.image}
+                      alt={tr.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 flex items-center justify-center transition-colors">
+                      <span className="w-14 h-14 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-lg">
+                        <Play className="w-6 h-6 fill-current mr-[-2px]" />
+                      </span>
+                    </div>
+                    {onToggleBookmark && (
+                      <button
+                        type="button"
+                        aria-label="ذخیره تریلر"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onToggleBookmark('trailer', tr.id);
+                          playUiSound('bookmark');
+                        }}
+                        className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-colors cursor-pointer z-10 ${
+                          isItemBookmarked(data, 'trailer', tr.id)
+                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+                            : 'bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant'
+                        }`}
+                      >
+                        <Bookmark className={`w-3.5 h-3.5 ${isItemBookmarked(data, 'trailer', tr.id) ? 'fill-current' : ''}`} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="p-gutter-md flex flex-col gap-1">
+                    <h2 className="font-title text-title-md">{tr.title}</h2>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {tr.duration} · {tr.tag}
                     </span>
                   </div>
-                  {onToggleBookmark && (
-                    <button
-                      type="button"
-                      aria-label="ذخیره تریلر"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onToggleBookmark('trailer', tr.id);
-                        playUiSound('bookmark');
-                      }}
-                      className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-colors cursor-pointer z-10 ${
-                        isItemBookmarked(data, 'trailer', tr.id)
-                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
-                          : 'bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant'
-                      }`}
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${isItemBookmarked(data, 'trailer', tr.id) ? 'fill-current' : ''}`} />
-                    </button>
-                  )}
-                </div>
-                <div className="p-gutter-md flex flex-col gap-1">
-                  <h2 className="font-title text-title-md">{tr.title}</h2>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {tr.duration} • {tr.tag}
-                  </span>
-                </div>
-              </TiltCard>
-            </a>
-          );
-        })}
-      </div>
+                </TiltCard>
+              </a>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Gallery Lightbox Modal */}
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 bg-[#030A0F]/92 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-5xl w-full rounded-2xl overflow-hidden bg-[#07131B] border border-[#1C3B49] shadow-2xl"
+          >
+            <img
+              src={lightboxImage.src}
+              alt={lightboxImage.title}
+              className="w-full max-h-[78dvh] object-contain bg-black"
+            />
+            <div className="px-5 py-3.5 flex items-center justify-between gap-4 border-t border-[#1C3B49]">
+              <span className="font-title text-title-md text-[#F2F7FA]">{lightboxImage.title}</span>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="px-4 py-1.5 rounded-lg bg-[#102632] text-[#F2F7FA] border border-[#1C3B49] font-label text-label-sm cursor-pointer"
+              >
+                بستن
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -1172,7 +1361,7 @@ export function ReviewSpotlightPage({
         ))}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
           <span className="font-label text-label-lg text-light-secondary dark:text-dark-primary flex items-center gap-2 mb-3">
             <CheckCircle2 className="w-5 h-5" />
             نقاط قوت
@@ -1183,7 +1372,7 @@ export function ReviewSpotlightPage({
             ))}
           </ul>
         </div>
-        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
           <span className="font-label text-label-lg text-light-error dark:text-dark-error flex items-center gap-2 mb-3">
             <AlertCircle className="w-5 h-5" />
             نقاط ضعف
@@ -1195,6 +1384,58 @@ export function ReviewSpotlightPage({
           </ul>
         </div>
       </div>
+
+      {/* All Games Ratings & Review Table */}
+      <section className="pt-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-headline text-headline-md">جدول امتیازدهی و نقد بازی‌ها</h2>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+              مرتب‌شده بر اساس امتیاز نهایی تحریریه KIARASH GAME
+            </p>
+          </div>
+          <a
+            href="/compare"
+            onClick={(e) => go(e, '/compare')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+          >
+            <Scale className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+            <span>مقایسه بازی‌ها</span>
+          </a>
+        </div>
+        <div className="rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          {[...data.games]
+            .sort((a, b) => b.score - a.score)
+            .map((g, idx) => (
+              <a
+                key={g.id}
+                href={getGameUrl(g)}
+                onClick={(e) => go(e, getGameUrl(g))}
+                className="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 tabular-nums shrink-0">
+                    {(idx + 1).toLocaleString('fa-IR')}
+                  </span>
+                  <img
+                    src={g.image}
+                    alt={g.title}
+                    className="w-16 h-10 rounded-lg object-cover shrink-0 border border-light-outline-variant dark:border-dark-outline-variant"
+                  />
+                  <div className="min-w-0">
+                    <span className="block font-title text-title-md truncate">{g.title}</span>
+                    <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {g.genreLabel} · {g.platformText}
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono text-title-lg text-light-primary dark:text-dark-primary tabular-nums shrink-0">
+                  {g.score.toFixed(1)}
+                </span>
+              </a>
+            ))}
+        </div>
+      </section>
     </main>
   );
 }

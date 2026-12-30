@@ -10,12 +10,14 @@ import {
   type AppDataState,
   type Article,
   type AuraTone,
+  type ContactMessage,
   type EditorialPick,
   type GameItem,
   type MascotHeroSettings,
   type MediaItem,
   type ReviewSpotlight,
   type SiteChromeSettings,
+  type StoryItem,
   type ThemeSeoSettings,
   type TrailerItem,
   type UpcomingShowcase,
@@ -90,6 +92,11 @@ import {
   TrailersArchivePage,
   type CommentSubmitPayload,
 } from './components/PageViews';
+import {
+  AboutPage,
+  ContactPage,
+  PollPage,
+} from './components/SiteExtraPages';
 import { AdminCmsView } from './components/AdminCmsView';
 import { AdminLoginView } from './components/AdminLoginView';
 
@@ -208,6 +215,11 @@ function loadInitialData(): AppDataState {
         ...DEFAULT_ENGAGEMENT_SETTINGS,
         ...(parsed.engagementSettings || {}),
       },
+      stories:
+        Array.isArray(parsed.stories) && parsed.stories.length > 0
+          ? parsed.stories
+          : INITIAL_APP_STATE.stories,
+      contactMessages: Array.isArray(parsed.contactMessages) ? parsed.contactMessages : [],
     };
   } catch {
     return INITIAL_APP_STATE;
@@ -246,7 +258,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(getSavedSession);
-  const { route, navigate } = useAppRoute();
+  const { route, search, navigate } = useAppRoute();
   const view = route.name === 'cms' ? 'cms' : 'site';
 
   // Subscribe to Firebase Auth readiness and admin identity
@@ -423,7 +435,13 @@ export default function App() {
     } else if (route.name === 'calendar') {
       document.title = `تقویم انتشار بازی‌ها | ${brand}`;
     } else if (route.name === 'saved') {
-      document.title = `ذخیره‌شده‌ها و مدال‌ها | ${brand}`;
+      document.title = `علاقه‌مندی‌ها و مدال‌ها | ${brand}`;
+    } else if (route.name === 'poll') {
+      document.title = `نظرسنجی هفتگی | ${brand}`;
+    } else if (route.name === 'about') {
+      document.title = `درباره ما | ${brand}`;
+    } else if (route.name === 'contact') {
+      document.title = `تماس با ما | ${brand}`;
     } else {
       document.title = data.themeSeo.seoTitle;
     }
@@ -870,6 +888,46 @@ export default function App() {
     }));
   }, []);
 
+  const handleAddStory = useCallback((story: Omit<StoryItem, 'id' | 'createdAt' | 'likes'>) => {
+    const newStory: StoryItem = {
+      ...story,
+      id: `st-${Date.now()}`,
+      createdAt: 'لحظاتی پیش',
+      likes: 0,
+      isUserCreated: true,
+    };
+    setData((prev) => ({
+      ...prev,
+      stories: [newStory, ...(prev.stories || [])],
+    }));
+  }, []);
+
+  const handleDeleteStory = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      stories: (prev.stories || []).filter((s) => s.id !== id),
+    }));
+  }, []);
+
+  const handleLikeStory = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      stories: (prev.stories || []).map((s) => (s.id === id ? { ...s, likes: s.likes + 1 } : s)),
+    }));
+  }, []);
+
+  const handleSubmitContact = useCallback((msg: Omit<ContactMessage, 'id' | 'createdAt'>) => {
+    const entry: ContactMessage = {
+      ...msg,
+      id: `msg-${Date.now()}`,
+      createdAt: new Date().toLocaleDateString('fa-IR'),
+    };
+    setData((prev) => ({
+      ...prev,
+      contactMessages: [entry, ...(prev.contactMessages || [])],
+    }));
+  }, []);
+
   const handleResetDefaults = useCallback(() => {
     const nextState: AppDataState = {
       ...INITIAL_APP_STATE,
@@ -957,13 +1015,17 @@ export default function App() {
               <HomepageView
                 data={data}
                 isDark={isDark}
-                onChangeAura={handleChangeAura}
-                onToggleBookmark={handleToggleBookmark}
-                onVotePoll={handleVotePoll}
+                onAddStory={handleAddStory}
+                onDeleteStory={handleDeleteStory}
+                onLikeStory={handleLikeStory}
               />
             )}
             {route.name === 'articles' && (
-              <ArticlesArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+              <ArticlesArchivePage
+                data={data}
+                search={search}
+                onToggleBookmark={handleToggleBookmark}
+              />
             )}
             {route.name === 'article-detail' && (
               <ArticleDetailPage
@@ -975,7 +1037,11 @@ export default function App() {
               />
             )}
             {route.name === 'games' && (
-              <GamesArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+              <GamesArchivePage
+                data={data}
+                search={search}
+                onToggleBookmark={handleToggleBookmark}
+              />
             )}
             {route.name === 'game-detail' && (
               <GameDetailPage
@@ -987,7 +1053,11 @@ export default function App() {
               />
             )}
             {route.name === 'trailers' && (
-              <TrailersArchivePage data={data} onToggleBookmark={handleToggleBookmark} />
+              <TrailersArchivePage
+                data={data}
+                search={search}
+                onToggleBookmark={handleToggleBookmark}
+              />
             )}
             {route.name === 'trailer-detail' && (
               <TrailerDetailPage data={data} slug={route.slug} />
@@ -1020,6 +1090,11 @@ export default function App() {
                 onToggleBookmark={handleToggleBookmark}
                 onToggleReminder={handleToggleReminder}
               />
+            )}
+            {route.name === 'poll' && <PollPage data={data} onVotePoll={handleVotePoll} />}
+            {route.name === 'about' && <AboutPage data={data} />}
+            {route.name === 'contact' && (
+              <ContactPage data={data} onSubmitContact={handleSubmitContact} />
             )}
             {route.name === 'not-found' && <NotFoundPage path={route.path} />}
           </SiteLayout>
